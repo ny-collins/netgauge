@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="boltGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <!-- Lucide "zap" icon - OUTLINED style, scaled up for better visibility in tabs -->
-  <g transform="translate(50, 50) scale(3.8)">
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" 
-             fill="none" 
-             stroke="url(#boltGradient)"
-             stroke-width="2.5"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             transform="translate(-12, -12)"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M26.06 93.94A48 48 0 1 1 93.94 93.94" fill="none" stroke="#3b82f6" stroke-width="11" stroke-linecap="round"/><path d="M42 79V41L78 79V41" fill="none" stroke="#3b82f6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>

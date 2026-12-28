@@ -114,9 +114,10 @@ describe('deployment consistency', () => {
         expect(read('frontend/server.js')).toContain("'" + BACKEND + "'");
     });
 
-    test('every inline script in index.html is allowed by the CSP', () => {
-        const hashes = inlineScriptHashes(read('frontend/public/index.html'));
-        expect(hashes.length).toBeGreaterThan(0);
+    test('every inline script in every page is allowed by the CSP', () => {
+        const pages = walk(path.join(root, 'frontend/public')).filter((f) => f.endsWith('.html'));
+        const hashes = pages.flatMap((f) => inlineScriptHashes(fs.readFileSync(f, 'utf8')));
+        expect(hashes.length).toBeGreaterThan(1);
         const headers = read('frontend/public/_headers');
         const server = read('frontend/server.js');
         for (const h of hashes) {
@@ -142,5 +143,43 @@ describe('deployment consistency', () => {
             expect(m[1].startsWith(FRONTEND + '/')).toBe(true);
             expect(fs.existsSync(path.join(root, 'frontend/public', m[1].slice(FRONTEND.length)))).toBe(true);
         }
+    });
+});
+
+function pngSize(rel) {
+    const b = fs.readFileSync(path.join(root, rel));
+    return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+describe('icons and images', () => {
+    test('PNG icons and social images have the expected sizes', () => {
+        const expected = {
+            'frontend/public/assets/favicon-192x192.png': [192, 192],
+            'frontend/public/assets/favicon-512x512.png': [512, 512],
+            'frontend/public/assets/maskable-512x512.png': [512, 512],
+            'frontend/public/assets/apple-touch-icon.png': [180, 180],
+            'frontend/public/assets/social-preview.png': [1200, 630],
+            'frontend/public/assets/learn_page.png': [1200, 630]
+        };
+        for (const [rel, size] of Object.entries(expected)) {
+            expect(pngSize(rel)).toEqual(size);
+        }
+    });
+
+    test('manifest declares a maskable icon', () => {
+        const manifest = JSON.parse(read('frontend/public/site.webmanifest'));
+        expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
+    });
+
+    test('pages draw the NetGauge mark, not the old lightning bolt', () => {
+        const pages = walk(path.join(root, 'frontend/public')).filter((f) => f.endsWith('.html'));
+        for (const file of pages) {
+            expect(fs.readFileSync(file, 'utf8')).not.toMatch(/data-lucide="zap" class="logo-icon"/);
+        }
+        expect(read('frontend/public/index.html')).toContain('class="logo-icon" viewBox="0 0 120 120"');
+    });
+
+    test('Apple touch icon is a PNG', () => {
+        expect(read('frontend/public/index.html')).toContain('rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png"');
     });
 });

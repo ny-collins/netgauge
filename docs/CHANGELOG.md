@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the Railway-frontend "Switch to Edge" banner; there is one frontend now.
 - Web manifest icon paths now point at `/assets/`, where the files are. Open Graph image paths on the learn pages likewise.
 - Removed the old Google Search Console and Facebook app meta tags.
+- New NetGauge logo: a gauge dial with an N. The header draws it inline; `favicon.svg` is a simplified version for small sizes.
+- New PNG icons (192, 512, maskable 512, Apple touch 180) and new social-preview and learn-page images, which still showed the old name.
+- The 404 page inline script is now allowed by the Content-Security-Policy.
 
 ## [1.69.1] - 2025-12-12
 
