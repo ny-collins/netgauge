@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Learn the fundamentals of internet speed testing. Understand what speed tests measure and why they matter for your internet connection.">
+    <meta name="keywords" content="internet speed test basics, speed test explained, download speed, upload speed, internet measurement">
+    <meta name="author" content="Speed Test App">
+
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://speed-test.up.railway.app/learn/basics.html">
+    <meta property="og:title" content="Speed Test Basics - Understanding Internet Speed Testing">
+    <meta property="og:description" content="Learn what internet speed tests measure and why they matter for your connection.">
+    <meta property="og:image" content="https://speed-test.up.railway.app/learn_page.png">
+
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://speed-test.up.railway.app/learn/basics.html">
+    <meta property="twitter:title" content="Speed Test Basics - Understanding Internet Speed Testing">
+    <meta property="twitter:description" content="Learn what internet speed tests measure and why they matter for your connection.">
+    <meta property="twitter:image" content="https://speed-test.up.railway.app/learn_page.png">
+
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="manifest" href="/site.webmanifest">
+
+    <link rel="stylesheet" href="/css/main.css?v=1.69.1">
+    <link rel="stylesheet" href="/css/learn.css?v=1.69.1">
+
+    <title>Speed Test Basics - Learn</title>
+</head>
+</head>
+<body>
+    <div class="page-loader">
+        <i data-lucide="book-open" class="loader-icon" style="width: 48px; height: 48px; color: var(--color-accent); margin-bottom: 1rem;"></i>
+        <div class="loader-text">Loading educational content...</div>
+    </div>
+
+    <header class="header">
+        <div class="header-content">
+            <a href="/" class="logo" style="text-decoration: none;">
+                <i data-lucide="zap" class="logo-icon"></i>
+                <h1 class="logo-text">SpeedCheck</h1>
+            </a>
+            <button class="theme-toggle-inline" id="themeToggleSwitch" aria-label="Toggle theme" aria-pressed="false">
+                <i data-lucide="moon" class="theme-icon"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="learn-layout">
+        <aside class="learn-sidebar" id="learnSidebar">
+            <div class="sidebar-content">
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">Learn Articles</h3>
+                    <nav class="sidebar-nav">
+                        <a href="../learn.html" class="sidebar-link">
+                            <i data-lucide="book-open" class="sidebar-icon"></i>
+                            Overview
+                        </a>
+                        <a href="basics.html" class="sidebar-link active">
+                            <i data-lucide="graduation-cap" class="sidebar-icon"></i>
+                            Speed Test Basics
+                        </a>
+                        <a href="methodology.html" class="sidebar-link">
+                            <i data-lucide="flask-conical" class="sidebar-icon"></i>
+                            Testing Methodology
+                        </a>
+                        <a href="technical.html" class="sidebar-link">
+                            <i data-lucide="cpu" class="sidebar-icon"></i>
+                            Technical Concepts
+                        </a>
+                        <a href="troubleshooting.html" class="sidebar-link">
+                            <i data-lucide="wrench" class="sidebar-icon"></i>
+                            Troubleshooting
+                        </a>
+                        <a href="future.html" class="sidebar-link">
+                            <i data-lucide="sparkles" class="sidebar-icon"></i>
+                            Future of Testing
+                        </a>
+                    </nav>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3 class="sidebar-title">On This Page</h3>
+                    <nav class="toc-nav-sidebar" id="tableOfContents">
+                        <a href="#what-is-speed" class="toc-link">What is Internet Speed?</a>
+                        <a href="#why-test" class="toc-link">Why Test Your Speed?</a>
+                        <a href="#download-upload" class="toc-link">Download vs Upload</a>
+                        <a href="#interpreting-results" class="toc-link">Interpreting Results</a>
+                        <a href="#common-misconceptions" class="toc-link">Common Misconceptions</a>
+                    </nav>
+                </div>
+
+                <div class="sidebar-back">
+                    <a href="/" class="sidebar-link">
+                        <i data-lucide="arrow-left" class="sidebar-icon"></i>
+                        Back to Speed Test
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <article class="article-content learn-article">
+            <header class="article-header">
+                <nav class="breadcrumb">
+                    <a href="../learn.html">Learn</a>
+                    <span>/</span>
+                    <span>Speed Test Basics</span>
+                </nav>
+                <h1>Speed Test Basics</h1>
+                <p class="article-subtitle">Understanding what internet speed tests measure and why they matter.</p>
+                <div class="article-meta-bar">
+                    <span class="meta-item">
+                        <i data-lucide="clock"></i>
+                        5 min read
+                    </span>
+                    <span class="meta-item">
+                        <i data-lucide="calendar"></i>
+                        Updated Nov 2025
+                    </span>
+                </div>
+            </header>
+
+            <div class="article-body">
+                <section class="article-section" id="what-is-speed">
+                    <h2>What is Internet Speed?</h2>
+                    <p>Internet speed refers to how quickly data can be transmitted between your device and servers on the internet. It's typically measured in <strong>Megabits per second (Mbps)</strong> or <strong>Gigabits per second (Gbps)</strong>.</p>
+
+                    <p>Think of it like water flowing through a pipe: the wider the pipe and the stronger the water pressure, the more water can flow through per second. Similarly, your internet speed determines how much data can flow between your device and the internet.</p>
+
+                    <div class="callout-box">
+                        <h3>Key Speed Metrics</h3>
+                        <ul>
+                            <li><strong>Download Speed:</strong> How fast you can receive data from the internet</li>
+                            <li><strong>Upload Speed:</strong> How fast you can send data to the internet</li>
+                            <li><strong>Latency (Ping):</strong> How quickly your device gets a response from a server</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="article-section" id="why-test">
+                    <h2>Why Test Your Internet Speed?</h2>
+                    <p>Regular speed testing helps you:</p>
+
+                    <ul>
+                        <li><strong>Verify ISP Claims:</strong> Ensure you're getting the speeds you pay for</li>
+                        <li><strong>Diagnose Issues:</strong> Identify when your connection is slower than expected</li>
+                        <li><strong>Compare Services:</strong> Make informed decisions when choosing or switching ISPs</li>
+                        <li><strong>Optimize Setup:</strong> Determine if router placement or other factors affect performance</li>
+                        <li><strong>Monitor Quality:</strong> Track connection stability over time</li>
+                    </ul>
+
+                    <p>Speed tests are particularly important for activities that require consistent bandwidth, such as video streaming, online gaming, video conferencing, and large file transfers.</p>
+                </section>
+
+                <section class="article-section" id="download-upload">
+                    <h2>Download vs Upload Speed</h2>
+                    <p>Most internet plans advertise download speeds prominently, but upload speeds are equally important for many users.</p>
+
+                    <h3>Download Speed</h3>
+                    <p>Download speed measures how quickly you can receive data from the internet. This affects:</p>
+                    <ul>
+                        <li>Streaming videos and music</li>
+                        <li>Downloading files and software</li>
+                        <li>Loading web pages</li>
+                        <li>Video calls (receiving video from others)</li>
+                    </ul>
+
+                    <h3>Upload Speed</h3>
+                    <p>Upload speed measures how quickly you can send data to the internet. This affects:</p>
+                    <ul>
+                        <li>Video calls (sending your video)</li>
+                        <li>Uploading photos and videos to social media</li>
+                        <li>Cloud backups</li>
+                        <li>Live streaming</li>
+                        <li>Online gaming (sending game data)</li>
+                    </ul>
+
+                    <div class="callout-box">
+                        <h3>Upload Speed Guidelines</h3>
+                        <ul>
+                            <li><strong>HD Video Calling:</strong> 1.5-3 Mbps upload</li>
+                            <li><strong>4K Video Calling:</strong> 4-6 Mbps upload</li>
+                            <li><strong>Live Streaming (720p):</strong> 3-6 Mbps upload</li>
+                            <li><strong>Live Streaming (1080p):</strong> 6-8 Mbps upload</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="article-section" id="interpreting-results">
+                    <h2>Interpreting Your Results</h2>
+                    <p>Understanding what your speed test results mean helps you determine if your connection meets your needs.</p>
+
+                    <h3>Speed Requirements by Activity</h3>
+                    <div class="data-table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Activity</th>
+                                    <th>Minimum Speed</th>
+                                    <th>Recommended Speed</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Web Browsing & Email</td>
+                                    <td>1-5 Mbps</td>
+                                    <td>10+ Mbps</td>
+                                    <td>Basic usage, minimal load</td>
+                                </tr>
+                                <tr>
+                                    <td>SD Video Streaming</td>
+                                    <td>3-4 Mbps</td>
+                                    <td>5-10 Mbps</td>
+                                    <td>480p quality</td>
+                                </tr>
+                                <tr>
+                                    <td>HD Video Streaming (720p)</td>
+                                    <td>5 Mbps</td>
+                                    <td>10-20 Mbps</td>
+                                    <td>1280×720 resolution</td>
+                                </tr>
+                                <tr>
+                                    <td>Full HD Streaming (1080p)</td>
+                                    <td>7-10 Mbps</td>
+                                    <td>20-40 Mbps</td>
+                                    <td>1920×1080 resolution</td>
+                                </tr>
+                                <tr>
+                                    <td>4K/UHD Streaming</td>
+                                    <td>25 Mbps</td>
+                                    <td>50+ Mbps</td>
+                                    <td>3840×2160 resolution</td>
+                                </tr>
+                                <tr>
+                                    <td>Online Gaming</td>
+                                    <td>3-6 Mbps</td>
+                                    <td>15-25 Mbps</td>
+                                    <td>Low latency more important</td>
+                                </tr>
+                                <tr>
+                                    <td>Video Conferencing (HD)</td>
+                                    <td>1.5-3 Mbps</td>
+                                    <td>3-6 Mbps</td>
+                                    <td>Upload speed critical</td>
+                                </tr>
+                                <tr>
+                                    <td>Video Conferencing (4K)</td>
+                                    <td>4-6 Mbps</td>
+                                    <td>10+ Mbps</td>
+                                    <td>Requires good upload</td>
+                                </tr>
+                                <tr>
+                                    <td>Live Streaming (720p)</td>
+                                    <td>3-6 Mbps upload</td>
+                                    <td>6-10 Mbps upload</td>
+                                    <td>Stable upload essential</td>
+                                </tr>
+                                <tr>
+                                    <td>Live Streaming (1080p)</td>
+                                    <td>6-8 Mbps upload</td>
+                                    <td>10-15 Mbps upload</td>
+                                    <td>High upload consistency</td>
+                                </tr>
+                                <tr>
+                                    <td>Large File Downloads</td>
+                                    <td>10+ Mbps</td>
+                                    <td>100+ Mbps</td>
+                                    <td>Speed directly impacts time</td>
+                                </tr>
+                                <tr>
+                                    <td>Smart Home (Multiple Devices)</td>
+                                    <td>25 Mbps</td>
+                                    <td>50+ Mbps</td>
+                                    <td>Per concurrent stream</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>Mbps to MB/s Conversion</h3>
+                    <p>Internet speeds are measured in <strong>Megabits per second (Mbps)</strong>, but file sizes and download speeds are often shown in <strong>Megabytes per second (MB/s)</strong>. Here's the conversion:</p>
+                    
+                    <div class="callout-box conversion-callout">
+                        <div class="conversion-formula">
+                            <strong>1 Megabyte (MB) = 8 Megabits (Mb)</strong><br>
+                            <span style="color: var(--color-text-secondary);">MB/s = Mbps ÷ 8</span>
+                        </div>
+                    </div>
+
+                    <div class="data-table-wrapper">
+                        <table class="data-table conversion-table">
+                            <thead>
+                                <tr>
+                                    <th>Speed (Mbps)</th>
+                                    <th>Download Rate (MB/s)</th>
+                                    <th>1 GB File Download Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>10 Mbps</td>
+                                    <td>1.25 MB/s</td>
+                                    <td>~13.7 minutes</td>
+                                </tr>
+                                <tr>
+                                    <td>25 Mbps</td>
+                                    <td>3.125 MB/s</td>
+                                    <td>~5.5 minutes</td>
+                                </tr>
+                                <tr>
+                                    <td>50 Mbps</td>
+                                    <td>6.25 MB/s</td>
+                                    <td>~2.7 minutes</td>
+                                </tr>
+                                <tr>
+                                    <td>100 Mbps</td>
+                                    <td>12.5 MB/s</td>
+                                    <td>~1.4 minutes (82 sec)</td>
+                                </tr>
+                                <tr>
+                                    <td>200 Mbps</td>
+                                    <td>25 MB/s</td>
+                                    <td>~41 seconds</td>
+                                </tr>
+                                <tr>
+                                    <td>500 Mbps</td>
+                                    <td>62.5 MB/s</td>
+                                    <td>~16 seconds</td>
+                                </tr>
+                                <tr>
+                                    <td>1 Gbps (1000 Mbps)</td>
+                                    <td>125 MB/s</td>
+                                    <td>~8 seconds</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3>Factors Affecting Results</h3>
+                    <p>Several factors can influence your speed test results:</p>
+                    <ul>
+                        <li><strong>Network Congestion:</strong> Peak usage times can slow speeds</li>
+                        <li><strong>Device Limitations:</strong> Older devices or Wi-Fi adapters may bottleneck speeds</li>
+                        <li><strong>Distance from Router:</strong> Wi-Fi signal strength decreases with distance</li>
+                        <li><strong>Background Activity:</strong> Other devices using bandwidth during the test</li>
+                        <li><strong>Server Location:</strong> Geographic distance affects latency and potential speeds</li>
+                    </ul>
+                </section>
+
+                <section class="article-section" id="common-misconceptions">
+                    <h2>Common Misconceptions</h2>
+
+                    <h3>Myth: "Faster is Always Better"</h3>
+                    <p>While higher speeds are generally better, they may not be necessary for basic internet usage. Choose a plan that matches your actual needs rather than the fastest available option.</p>
+
+                    <h3>Myth: "I Need Gigabit for 4K Streaming"</h3>
+                    <p>4K streaming typically requires only 7-10 Mbps. Gigabit speeds are overkill for most household activities but provide future-proofing and support for multiple simultaneous high-bandwidth activities.</p>
+
+                    <h3>Myth: "Wi-Fi is Always Slower Than Ethernet"</h3>
+                    <p>Modern Wi-Fi 6 and Wi-Fi 6E can achieve speeds comparable to Ethernet when conditions are optimal. The difference is often negligible for most users.</p>
+
+                    <h3>Myth: "Speed Tests Are Inaccurate"</h3>
+                    <p>Well-designed speed tests are highly accurate when run under proper conditions. Multiple tests at different times provide the most reliable results.</p>
+                </section>
+
+                <section class="article-section">
+                    <h2>Next Steps</h2>
+                    <p>Now that you understand the basics of internet speed testing, you might want to explore:</p>
+
+                    <nav class="article-navigation" aria-label="Next articles">
+                        <a href="methodology.html" class="nav-card nav-next">
+                            <span class="nav-label">Next Article</span>
+                            <span class="nav-title">Testing Methodology →</span>
+                        </a>
+                        <a href="troubleshooting.html" class="nav-card">
+                            <span class="nav-label">Also See</span>
+                            <span class="nav-title">Troubleshooting Guide</span>
+                        </a>
+                    </nav>
+                </section>
+            </div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-grid">
+                <div class="footer-section">
+                    <h3>SpeedCheck</h3>
+                    <p>Accurate international internet speed testing from Amsterdam, Netherlands.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Learn More</h4>
+                    <ul>
+                        <li><a href="/learn.html">Learning Center</a></li>
+                        <li><a href="methodology.html">Testing Methodology</a></li>
+                        <li><a href="technical.html">Technical Concepts</a></li>
+                        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Tools</h4>
+                    <ul>
+                        <li><a href="/">Speed Test</a></li>
+                        <li><a href="https://github.com/ny-collins/internet_speed_test">Source Code</a></li>
+                        <li><a href="https://speed-test.up.railway.app/">Live Demo</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script type="module" src="/js/shared.js?v=1.69.1"></script>
+</body>
+</html>
