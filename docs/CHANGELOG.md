@@ -1,9 +1,19 @@
 # Changelog
 
-All notable changes to SpeedCheck will be documented in this file.
+All notable changes to NetGauge (formerly SpeedCheck) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- Renamed the project from SpeedCheck to NetGauge (NetGauge Internet Speed Test), with a new repository, fresh git history, frontend at netgauge.pages.dev and backend at netgauge-backend.up.railway.app.
+- Release links below point to the archived repository `ny-collins/internet_speed_test`.
+- Removed the Railway-frontend "Switch to Edge" banner; there is one frontend now.
+- Web manifest icon paths now point at `/assets/`, where the files are. Open Graph image paths on the learn pages likewise.
+- Removed the old Google Search Console and Facebook app meta tags.
 
 ## [1.69.1] - 2025-12-12
 

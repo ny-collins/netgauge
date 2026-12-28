@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-const API_URL = process.env.API_URL || 'https://speed-test-backend.up.railway.app';
+const API_URL = process.env.API_URL || 'https://netgauge-backend.up.railway.app';
 
 app.disable('x-powered-by');
 
@@ -26,7 +26,7 @@ app.use(compression({
 app.use((req, res, next) => {
     res.setHeader('Content-Security-Policy',
         'default-src \'self\';' +
-        'script-src \'self\' https://unpkg.com \'sha256-svcEdWetH/z7RMYzmk3gQcGOgRHKrwMZvIO6FLJpIIU=\' \'sha256-Ngw5Ck3DqZdp6C8FAwkH5ltLdQafJj5x8MJ/ih+UtJs=\' \'sha256-HS381vMuIXW0YhrHSamSPoWoss5z0sDtb+bw2qwO96A=\'; ' +
+        'script-src \'self\' https://unpkg.com \'sha256-svcEdWetH/z7RMYzmk3gQcGOgRHKrwMZvIO6FLJpIIU=\' \'sha256-Ngw5Ck3DqZdp6C8FAwkH5ltLdQafJj5x8MJ/ih+UtJs=\' \'sha256-q3AFoTIN3lOVJ+li6O7fTjdOvta4AxvurutwJNUvkeQ=\'; ' +
         'style-src \'self\'; ' +
         'img-src \'self\' data: https:; ' +
         'font-src \'self\' data:; ' +

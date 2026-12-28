@@ -1,33 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="google-site-verification" content="zdVZ1S33sjYK8fbzC_MPEwMIDRISvUkH7Z6W_WyGC9o" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
-    <meta name="description" content="Test your internet speed with SpeedCheck. Measure download, upload, ping, and jitter. Server hosted in Amsterdam for European users.">
+    <meta name="description" content="Test your internet speed with NetGauge. Measure download, upload, ping, and jitter. Server hosted in Amsterdam for European users.">
     <meta name="keywords" content="internet speed test, bandwidth test, network speed, ping test, latency test, jitter test, download speed, upload speed">
-    <meta name="author" content="SpeedCheck">
+    <meta name="author" content="NetGauge">
     <meta name="robots" content="index, follow">
     
-    <meta property="fb:app_id" content="24685616031079978">
     <meta property="og:type" content="website">
     <meta property="og:url" content="" id="og-url">
-    <meta property="og:title" content="SpeedCheck - Internet Speed Test">
+    <meta property="og:title" content="NetGauge Internet Speed Test">
     <meta property="og:description" content="Accurate internet speed testing with detailed metrics. Measure download, upload, ping, and jitter.">
     <meta property="og:image" content="" id="og-image">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="SpeedCheck - Internet Speed Test Interface">
-    <meta property="og:site_name" content="SpeedCheck">
+    <meta property="og:image:alt" content="NetGauge Internet Speed Test Interface">
+    <meta property="og:site_name" content="NetGauge">
     
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="SpeedCheck - Internet Speed Test">
+    <meta name="twitter:title" content="NetGauge Internet Speed Test">
     <meta name="twitter:description" content="Test your internet speed with accurate measurements">
     <meta name="twitter:image" content="" id="twitter-image">
-    <meta name="twitter:image:alt" content="SpeedCheck - Internet Speed Test Interface">
+    <meta name="twitter:image:alt" content="NetGauge Internet Speed Test Interface">
     
-    <title>SpeedCheck - Internet Speed Test</title>
+    <title>NetGauge Internet Speed Test</title>
     
     <link rel="canonical" href="" id="canonical-url">
     
@@ -42,9 +40,8 @@
     
     <script>
     (function() {
-      // Primary domain for SEO canonical URL (Railway = authoritative, Cloudflare = regional mirror)
-      // This ensures all SEO equity flows to the main domain while allowing fast regional delivery
-      const primaryDomain = 'https://speed-test.up.railway.app';
+      // Canonical origin used for the canonical link, og:url, og:image and structured data
+      const primaryDomain = 'https://netgauge.pages.dev';
       const currentPath = window.location.pathname === '/' ? '' : window.location.pathname;
       const canonicalUrl = primaryDomain + currentPath;
       const imageUrl = primaryDomain + '/assets/social-preview.png';
@@ -57,9 +54,9 @@
       const schema = {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "SpeedCheck",
+        "name": "NetGauge",
         "url": canonicalUrl,
-        "description": "Test your internet speed with SpeedCheck. Measure download, upload, ping, and jitter with real-world international connectivity to Amsterdam, Netherlands.",
+        "description": "Test your internet speed with NetGauge. Measure download, upload, ping, and jitter with real-world international connectivity to Amsterdam, Netherlands.",
         "applicationCategory": "UtilityApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript. Works with modern browsers.",
@@ -70,7 +67,7 @@
         },
         "creator": {
           "@type": "Organization",
-          "name": "SpeedCheck",
+          "name": "NetGauge",
           "url": canonicalUrl
         },
         "featureList": [
@@ -97,15 +94,6 @@
 <body class="page-home">
     <a href="#main-content" class="skip-link">Skip to main content</a>
     
-    <div id="africa-banner" class="smart-banner">
-        <div class="smart-banner-content">
-            <span>🌍 Visiting from Africa? Use our high-speed Edge version for 10x faster loading.</span>
-            <a href="https://speed-test-ahc.pages.dev/" class="smart-banner-btn">Switch Now →</a>
-            <button id="close-banner" class="smart-banner-close" aria-label="Close banner">&times;</button>
-        </div>
-    </div>
-
-    <script src="/js/region-banner.js?v=1.69.1"></script>
 
     <button class="settings-toggle" id="settingsToggle" aria-label="Open settings" aria-expanded="false">
         <i data-lucide="settings" class="settings-icon"></i>
@@ -126,7 +114,7 @@
             <div class="header-content">
                 <div class="logo">
                     <i data-lucide="zap" class="logo-icon"></i>
-                    <h1 class="logo-text">SpeedCheck</h1>
+                    <h1 class="logo-text">NetGauge</h1>
                 </div>
                 <div class="server-status-pill">
                     <div class="status-dot"></div>
@@ -572,7 +560,8 @@
                 </div>
                 
                 <div class="footer-copyright">
-                    <p>&copy; 2025 SpeedCheck. Accurate internet performance measurement.</p>
+                    <p>&copy; 2025 NetGauge. Accurate internet performance measurement.</p>
+                    <p>NetGauge is an independent project and is not affiliated with or endorsed by Ookla.</p>
                 </div>
             </div>
         </footer>

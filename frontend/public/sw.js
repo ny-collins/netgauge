@@ -1,8 +1,8 @@
 // ========================================
-// SERVICE WORKER - SpeedCheck PWA
+// SERVICE WORKER - NetGauge PWA
 // ========================================
 
-const CACHE_NAME = 'speedcheck-v1.69.1';
+const CACHE_NAME = 'netgauge-v1.69.1';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',

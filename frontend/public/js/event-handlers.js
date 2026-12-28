@@ -452,7 +452,7 @@ function downloadResultImage() {
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 48px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('SpeedCheck Results', canvas.width / 2, 100);
+    ctx.fillText('NetGauge Results', canvas.width / 2, 100);
 
     const results = STATE.testResults;
     ctx.font = '32px system-ui';
@@ -483,7 +483,7 @@ function downloadResultImage() {
 
 function copyResultText() {
     const results = STATE.testResults;
-    const text = `SpeedCheck Results
+    const text = `NetGauge Results
 ━━━━━━━━━━━━━━━━━━━━
 Download: ${results.download?.speed?.toFixed(1) || 0} Mbps
 Upload: ${results.upload?.speed?.toFixed(1) || 0} Mbps

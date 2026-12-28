@@ -1,19 +1,20 @@
-# SpeedCheck <img src="frontend/public/assets/favicon.svg" alt="⚡" width="32" height="32" style="vertical-align: middle;">
+# NetGauge <img src="frontend/public/assets/favicon.svg" alt="⚡" width="32" height="32" style="vertical-align: middle;">
 
 > Test your real-world international internet speed with production-grade performance
 
-[![Live Demo](https://img.shields.io/badge/demo-live-success)](https://speed-test.up.railway.app/)
-[![Regional Demo](https://img.shields.io/badge/africa-optimized-blue)](https://speed-test-ahc.pages.dev/)
+[![Live Demo](https://img.shields.io/badge/demo-live-success)](https://netgauge.pages.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license)
 [![Audit System](https://img.shields.io/badge/audit-comprehensive-green)](#audit-system)
 
-**[🚀 Try it live](https://speed-test.up.railway.app/)** • **[🌍 Africa-Optimized](https://speed-test-ahc.pages.dev/)** • **[📚 Learn More](https://speed-test.up.railway.app/learn)**
+**[🚀 Try it live](https://netgauge.pages.dev/)** • **[📚 Learn More](https://netgauge.pages.dev/learn)**
 
-## 🎯 What Makes SpeedCheck Different?
+> NetGauge is an independent project and is not affiliated with or endorsed by Ookla.
 
-SpeedCheck measures your **real-world international connectivity** with a **distributed global architecture**:
+## 🎯 What Makes NetGauge Different?
 
-| Feature | SpeedCheck | Traditional Speed Tests |
+NetGauge measures your **real-world international connectivity** with a **distributed global architecture**:
+
+| Feature | NetGauge | Traditional Speed Tests |
 |---------|------------|------------------------|
 | **Server Location** | Amsterdam, Netherlands (Primary) + Nairobi, Kenya (Regional) | Nearest server |
 | **What It Measures** | Real international performance with geographic optimization | Local network capacity |
@@ -36,14 +37,13 @@ SpeedCheck measures your **real-world international connectivity** with a **dist
 - **♿ Accessibility** - Screen reader support, ARIA labels, keyboard navigation
 - **🔬 Scientific Accuracy** - TCP slow start compensation with statistical outlier removal (MAD)
 - **💎 Visual Polish** - Smooth animations, loading skeletons, button interactions, tabular numbers
-- **🌐 Dual Deployment** - Europe (Railway) + Africa (Cloudflare) for optimized global access
+- **🌐 Split Deployment** - Frontend on Cloudflare Pages, speed-test server on Railway (Amsterdam)
 - **🛡️ Production Security** - HSTS, CSP, security headers, X-Powered-By removal, helmet.js protection
 
 ## 🚀 Quick Start
 
 ### 🌐 Live Demos
-- **Europe/Asia/Americas**: **[speed-test.up.railway.app](https://speed-test.up.railway.app/)**
-- **Africa Optimized**: **[speed-test-ahc.pages.dev](https://speed-test-ahc.pages.dev/)**
+- **NetGauge**: **[netgauge.pages.dev](https://netgauge.pages.dev/)**
 
 ### 🔍 Run System Audit
 ```bash
@@ -55,8 +55,8 @@ SpeedCheck measures your **real-world international connectivity** with a **dist
 
 ```bash
 # Clone repository
-git clone https://github.com/ny-collins/internet_speed_test.git
-cd internet_speed_test
+git clone https://github.com/ny-collins/netgauge.git
+cd netgauge
 
 # Install dependencies
 cd backend && npm install
@@ -71,12 +71,12 @@ cd ../frontend && npm start  # Frontend on :8080
 
 ## 🏗️ Architecture
 
-SpeedCheck uses a **production-grade distributed architecture** with Web Workers for optimal performance:
+NetGauge uses a **production-grade distributed architecture** with Web Workers for optimal performance:
 
 ### System Components
 - **Frontend:** Pure HTML/CSS/JS with Web Workers for heavy computation
 - **Backend:** Node.js + Express API with pre-generated buffers for CPU efficiency
-- **Deployment:** Railway (EU West) + Cloudflare Pages (Africa regional)
+- **Deployment:** Railway (EU West, backend) + Cloudflare Pages (frontend)
 - **Audit System:** Comprehensive 11-phase monitoring and health checks
 
 ### Performance Optimizations
@@ -101,7 +101,7 @@ SpeedCheck uses a **production-grade distributed architecture** with Web Workers
 
 ## 🔍 Audit System
 
-SpeedCheck includes a comprehensive **11-phase audit system** for production monitoring:
+NetGauge includes a comprehensive **11-phase audit system** for production monitoring:
 
 ```bash
 ./audit.sh  # Run complete system health check
@@ -145,7 +145,7 @@ SpeedCheck includes a comprehensive **11-phase audit system** for production mon
 ### v1.64.0
 - 🚀 **Production-Grade Architecture** - Web Workers implementation for smooth 60fps UI during speed tests
 - 📊 **Comprehensive Audit System** - 11-phase automated monitoring and health checks
-- 🌍 **Geographic Optimization** - Dual deployment: Europe (Railway) + Africa (Cloudflare)
+- 🌍 **Geographic Optimization** - Frontend on Cloudflare Pages, test server in Amsterdam (Railway)
 
 ### v1.63.0
 - ⚡ **Performance Optimizations** - Progressive enhancement, idle task scheduling, frame monitoring

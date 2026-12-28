@@ -1,6 +1,6 @@
 # Security Documentation
 
-This document explains the security architecture and decisions for SpeedCheck.
+This document explains the security architecture and decisions for NetGauge.
 
 ## Table of Contents
 - [Security Headers](#security-headers)
@@ -43,11 +43,11 @@ app.disable('x-powered-by');
 **Previous (v1.69.0 and earlier):**
 ```json
 {
-  "name": "SpeedCheck API",
+  "name": "NetGauge API",
   "description": "Internet speed testing backend API",
   "version": "1.69.0",
   "location": "EU WEST (Amsterdam, Netherlands)",
-  "docs": "https://github.com/ny-collins/internet_speed_test",
+  "docs": "https://github.com/ny-collins/netgauge",
   "deployment": { ... }
 }
 ```
@@ -60,7 +60,7 @@ app.disable('x-powered-by');
 **Current (v1.69.1):**
 ```json
 {
-  "name": "SpeedCheck API",
+  "name": "NetGauge API",
   "status": "operational",
   "endpoints": {
     "info": "/api/info",
@@ -102,7 +102,7 @@ script-src 'self' https://unpkg.com;
 style-src 'self';
 img-src 'self' data: https:;
 font-src 'self' data:;
-connect-src 'self' https://speed-test-backend.up.railway.app https://unpkg.com;
+connect-src 'self' https://netgauge-backend.up.railway.app https://unpkg.com;
 worker-src 'self' blob:;
 frame-ancestors 'none';
 base-uri 'self';
@@ -169,7 +169,7 @@ connect-src 'self' ${API_URL} https://*.railway.app https://unpkg.com
 
 **Current (v1.69.1):**
 ```
-connect-src 'self' https://speed-test-backend.up.railway.app https://unpkg.com
+connect-src 'self' https://netgauge-backend.up.railway.app https://unpkg.com
 ```
 
 **Impact:**
@@ -193,7 +193,7 @@ connect-src 'self' https://speed-test-backend.up.railway.app https://unpkg.com
 
 **Policy (v1.68.0):**
 ```
-Access-Control-Allow-Origin: https://speed-test.up.railway.app
+Access-Control-Allow-Origin: https://netgauge.pages.dev
 ```
 
 **Previous (v1.67.0 and earlier):**
@@ -219,9 +219,9 @@ cors({
   origin: (origin, callback) => {
     // Allow requests from both frontends
     const allowedOrigins = [
-      'https://speed-test.up.railway.app',
-      'https://speed-test-ahc.pages.dev',
-      'https://*.speed-test-ahc.pages.dev' // Cloudflare preview deployments
+      'https://netgauge.pages.dev',
+      'https://netgauge.pages.dev',
+      'https://*.netgauge.pages.dev' // Cloudflare preview deployments
     ];
     // Allow if origin matches or no origin (same-origin)
   }
@@ -259,25 +259,25 @@ cors({
 
 3. **CORS Wildcard on Cloudflare** (FIXED in v1.68.0)
    - **Status:** ✅ Resolved
-   - **Action:** Set explicit origin `https://speed-test.up.railway.app`
+   - **Action:** Set explicit origin `https://netgauge.pages.dev`
 
 ### Verification Commands
 
 ```bash
 # Check Railway Frontend security headers
-curl -I https://speed-test.up.railway.app
+curl -I https://netgauge.pages.dev
 
 # Check Cloudflare Frontend security headers
-curl -I https://speed-test-ahc.pages.dev
+curl -I https://netgauge.pages.dev
 
 # Check Backend security headers
-curl -I https://speed-test-backend.up.railway.app
+curl -I https://netgauge-backend.up.railway.app
 
 # Verify NO unsafe-inline in CSP
-curl -I https://speed-test.up.railway.app | grep "content-security-policy"
+curl -I https://netgauge.pages.dev | grep "content-security-policy"
 
 # Verify CORS policy
-curl -I https://speed-test-ahc.pages.dev | grep "access-control"
+curl -I https://netgauge.pages.dev | grep "access-control"
 ```
 
 **Expected Results:**

@@ -50,7 +50,7 @@ export const CONFIG = {
     connectionTimeout: 10000,
     maxRetries: 2,
     retryDelay: 1000,
-    apiBase: typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : 'https://speed-test-backend.up.railway.app',
+    apiBase: typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : 'https://netgauge-backend.up.railway.app',
     animationDuration: 350,
     gaugeMaxDegrees: 270,
     numberAnimationDuration: 300,

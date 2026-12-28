@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Deep dive into technical concepts of internet speed testing. Learn about TCP/IP, HTTP protocols, network architecture, and performance metrics.">
     <meta name="keywords" content="TCP/IP, HTTP protocols, network architecture, bandwidth, throughput, latency, jitter, packet loss, internet protocols">
-    <meta name="author" content="Speed Test App">
+    <meta name="author" content="NetGauge">
 
     <meta property="og:type" content="article">
-    <meta property="og:url" content="https://speed-test.up.railway.app/learn/technical.html">
+    <meta property="og:url" content="https://netgauge.pages.dev/learn/technical.html">
     <meta property="og:title" content="Technical Concepts - Deep Dive into Internet Speed Testing">
     <meta property="og:description" content="Explore the technical fundamentals behind internet speed testing, protocols, and network performance metrics.">
-    <meta property="og:image" content="https://speed-test.up.railway.app/learn_page.png">
+    <meta property="og:image" content="https://netgauge.pages.dev/assets/learn_page.png">
 
     <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://speed-test.up.railway.app/learn/technical.html">
+    <meta property="twitter:url" content="https://netgauge.pages.dev/learn/technical.html">
     <meta property="twitter:title" content="Technical Concepts - Deep Dive into Internet Speed Testing">
     <meta property="twitter:description" content="Explore the technical fundamentals behind internet speed testing, protocols, and network performance metrics.">
-    <meta property="twitter:image" content="https://speed-test.up.railway.app/learn_page.png">
+    <meta property="twitter:image" content="https://netgauge.pages.dev/assets/learn_page.png">
 
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="manifest" href="/site.webmanifest">
@@ -39,7 +39,7 @@
         <div class="header-content">
             <a href="/" class="logo" style="text-decoration: none;">
                 <i data-lucide="zap" class="logo-icon"></i>
-                <h1 class="logo-text">SpeedCheck</h1>
+                <h1 class="logo-text">NetGauge</h1>
             </a>
             <button class="theme-toggle-inline" id="themeToggleSwitch" aria-label="Toggle theme" aria-pressed="false">
                 <i data-lucide="moon" class="theme-icon"></i>
@@ -270,7 +270,7 @@ const worker = new Worker('download-worker.js', { type: 'module' });
 
 // Send test parameters
 worker.postMessage({
-    url: 'https://speed-test-backend.up.railway.app/api/download',
+    url: 'https://netgauge-backend.up.railway.app/api/download',
     duration: 10000,
     threads: 4
 });
@@ -349,7 +349,7 @@ worker.onmessage = (event) => {
         <div class="footer-content">
             <div class="footer-grid">
                 <div class="footer-section">
-                    <h3>SpeedCheck</h3>
+                    <h3>NetGauge</h3>
                     <p>Accurate international internet speed testing from Amsterdam, Netherlands.</p>
                 </div>
                 <div class="footer-section">
@@ -365,8 +365,8 @@ worker.onmessage = (event) => {
                     <h4>Tools</h4>
                     <ul>
                         <li><a href="/">Speed Test</a></li>
-                        <li><a href="https://github.com/ny-collins/internet_speed_test">Source Code</a></li>
-                        <li><a href="https://speed-test.up.railway.app/">Live Demo</a></li>
+                        <li><a href="https://github.com/ny-collins/netgauge">Source Code</a></li>
+                        <li><a href="https://netgauge.pages.dev/">Live Demo</a></li>
                     </ul>
                 </div>
             </div>

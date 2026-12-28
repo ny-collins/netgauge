@@ -59,7 +59,7 @@ Worker acts as intelligent proxy:
 
 ### 1. Cloudflare Worker Implementation
 
-**File:** `cloudflare-worker/speed-test-worker.js`
+**File:** `cloudflare-worker/netgauge-worker.js`
 
 ```javascript
 export default {
@@ -79,7 +79,7 @@ export default {
     
     // Proxy other requests to Amsterdam backend
     const backendUrl = new URL(request.url);
-    backendUrl.hostname = 'speed-test-backend.up.railway.app';
+    backendUrl.hostname = 'netgauge-backend.up.railway.app';
     return fetch(backendUrl, request);
   }
 };
@@ -101,8 +101,8 @@ export default {
 ```javascript
 CONFIG = {
   apiBase: {
-    local: 'https://speed-test-worker.collins.workers.dev',
-    international: 'https://speed-test-backend.up.railway.app'
+    local: 'https://netgauge-worker.collins.workers.dev',
+    international: 'https://netgauge-backend.up.railway.app'
   },
   testMode: 'international' // default
 }
@@ -112,13 +112,13 @@ CONFIG = {
 
 **wrangler.toml:**
 ```toml
-name = "speed-test-worker"
+name = "netgauge-worker"
 main = "src/worker.js"
 compatibility_date = "2025-12-12"
 
 [env.production]
 routes = [
-  { pattern = "speed-test-worker.collins.workers.dev/*", zone_name = "your-zone" }
+  { pattern = "netgauge-worker.collins.workers.dev/*", zone_name = "your-zone" }
 ]
 ```
 

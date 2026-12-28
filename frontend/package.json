@@ -1,5 +1,5 @@
 {
-  "name": "speedcheck-frontend",
+  "name": "netgauge-frontend",
   "version": "1.69.1",
   "description": "Frontend static file server with PWA support",
   "type": "module",

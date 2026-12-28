@@ -424,7 +424,7 @@ app.post('/api/ping-batch', (req, res) => {
 
 app.get('/api/info', (req, res) => {
   res.json({
-    name: 'SpeedCheck Speed Test Server',
+    name: 'NetGauge Speed Test Server',
     location: config.serverLocation,
     maxDownloadSize: config.maxDownloadSizeMB,
     maxUploadSize: config.maxUploadSizeMB,
@@ -448,7 +448,7 @@ app.get('/health', (req, res) => {
 
 app.get('/', (req, res) => {
   res.json({
-    name: 'SpeedCheck API',
+    name: 'NetGauge API',
     status: 'operational',
     endpoints: {
       info: '/api/info',

@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Main Homepage -->
   <url>
-    <loc>https://speed-test.up.railway.app/</loc>
+    <loc>https://netgauge.pages.dev/</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
@@ -10,7 +10,7 @@
   
   <!-- Learn Hub -->
   <url>
-    <loc>https://speed-test.up.railway.app/learn.html</loc>
+    <loc>https://netgauge.pages.dev/learn.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -18,35 +18,35 @@
 
   <!-- Learn Articles -->
   <url>
-    <loc>https://speed-test.up.railway.app/learn/basics.html</loc>
+    <loc>https://netgauge.pages.dev/learn/basics.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   
   <url>
-    <loc>https://speed-test.up.railway.app/learn/methodology.html</loc>
+    <loc>https://netgauge.pages.dev/learn/methodology.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   
   <url>
-    <loc>https://speed-test.up.railway.app/learn/technical.html</loc>
+    <loc>https://netgauge.pages.dev/learn/technical.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   
   <url>
-    <loc>https://speed-test.up.railway.app/learn/troubleshooting.html</loc>
+    <loc>https://netgauge.pages.dev/learn/troubleshooting.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   
   <url>
-    <loc>https://speed-test.up.railway.app/learn/future.html</loc>
+    <loc>https://netgauge.pages.dev/learn/future.html</loc>
     <lastmod>2025-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

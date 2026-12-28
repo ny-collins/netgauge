@@ -8,7 +8,7 @@ The frontend server requires the following environment variable:
 
 **`API_URL`** (Required for production)
 - **Purpose**: Backend API endpoint URL for CSP `connect-src` directive
-- **Default**: `https://speed-test-backend.up.railway.app`
+- **Default**: `https://netgauge-backend.up.railway.app`
 - **Local Dev**: `http://localhost:3000`
 - **Staging**: Your staging backend URL
 
@@ -30,7 +30,7 @@ The Content Security Policy (CSP) restricts which domains the browser can make A
 #### Railway (Auto-Deploy)
 1. Set environment variable in Railway dashboard:
    - Variable: `API_URL`
-   - Value: Your backend URL (e.g., `https://speed-test-backend.up.railway.app`)
+   - Value: Your backend URL (e.g., `https://netgauge-backend.up.railway.app`)
 
 2. Railway will automatically:
    - Build the frontend

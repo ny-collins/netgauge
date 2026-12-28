@@ -1,6 +1,6 @@
 # Design Decisions & Rationale
 
-This document explains the "why" behind SpeedCheck's technical choices, trade-offs, and architectural decisions.
+This document explains the "why" behind NetGauge's technical choices, trade-offs, and architectural decisions.
 
 **Last Updated:** December 12, 2025
 
@@ -444,7 +444,7 @@ css/
 **Example:**
 - Ookla: Nearest server, 8 threads, 15s
 - Fast.com: Netflix CDN, 3 threads, 10s
-- SpeedCheck: Amsterdam, 4 threads, 10s
+- NetGauge: Amsterdam, 4 threads, 10s
 
 **All correct:** They measure different things.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# PROJECT SPEEDCHECK: FULL ARCHITECTURE AUDIT
+# PROJECT NETGAUGE: FULL ARCHITECTURE AUDIT
 # Auditor: Collins
 # Location: Nairobi, Kenya
 # ==============================================================================
@@ -47,16 +47,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 # --- TARGETS ---
-# Frontend 1: The original deployment (Netherlands)
-FE1_URL="https://speed-test.up.railway.app"
-FE1_HOST="speed-test.up.railway.app"
-
-# Frontend 2: The optimized deployment (Nairobi/Cloudflare)
-FE2_URL="https://speed-test-ahc.pages.dev"
-FE2_HOST="speed-test-ahc.pages.dev"
+# Frontend: Cloudflare Pages
+FE_URL="https://netgauge.pages.dev"
+FE_HOST="netgauge.pages.dev"
 
 # Backend: The API (Netherlands)
-BACKEND_URL="https://speed-test-backend.up.railway.app"
+BACKEND_URL="https://netgauge-backend.up.railway.app"
 EVIL_ORIGIN="http://evil-hacker.com"
 
 # --- HELPER FUNCTIONS ---
@@ -140,27 +136,18 @@ echo "---------------------------------------------------------"
 # ---------------------------------------------------------
 print_header "PHASE 1: GEOGRAPHICAL LATENCY (User Perspective)"
 
-# 1. Test Nairobi Frontend
-echo -n "Target: Frontend 2 (Nairobi) ...... "
-PING_FE2=$(ping -c 3 $FE2_HOST 2>/dev/null | tail -1 | awk '{print $4}' | cut -d '/' -f 2 2>/dev/null || echo "N/A")
-if [[ "$PING_FE2" == "N/A" ]]; then
+# 1. Test Frontend
+echo -n "Target: Frontend (Pages) ........ "
+PING_FE=$(ping -c 3 $FE_HOST 2>/dev/null | tail -1 | awk '{print $4}' | cut -d '/' -f 2 2>/dev/null || echo "N/A")
+if [[ "$PING_FE" == "N/A" ]]; then
     echo -e "${RED}N/A${NC} (ping failed)"
-elif (( $(echo "$PING_FE2 < 30" | bc -l 2>/dev/null || echo "1") )); then
-    echo -e "${GREEN}${PING_FE2} ms${NC} (Excellent - Local Peer)"
+elif (( $(echo "$PING_FE < 30" | bc -l 2>/dev/null || echo "1") )); then
+    echo -e "${GREEN}${PING_FE} ms${NC} (Excellent - Local Peer)"
 else
-    echo -e "${YELLOW}${PING_FE2} ms${NC} (routed via Joburg?)"
+    echo -e "${YELLOW}${PING_FE} ms${NC} (routed via Joburg?)"
 fi
 
-# 2. Test Netherlands Frontend
-echo -n "Target: Frontend 1 (Netherlands) .. "
-PING_FE1=$(ping -c 3 $FE1_HOST 2>/dev/null | tail -1 | awk '{print $4}' | cut -d '/' -f 2 2>/dev/null || echo "N/A")
-if [[ "$PING_FE1" == "N/A" ]]; then
-    echo -e "${RED}N/A${NC} (ping failed)"
-else
-    echo -e "${CYAN}${PING_FE1} ms${NC} (Expected - Cross Continent)"
-fi
-
-# 3. Test Backend
+# 2. Test Backend
 echo -n "Target: Backend API (Netherlands) . "
 PING_BE=$(ping -c 3 $BACKEND_URL 2>/dev/null | tail -1 | awk '{print $4}' | cut -d '/' -f 2 2>/dev/null || echo "N/A")
 if [[ "$PING_BE" == "N/A" ]]; then
@@ -176,7 +163,7 @@ fi
 print_header "PHASE 2: INFRASTRUCTURE FORENSICS"
 
 echo "Verifying Frontend 2 is actually in Nairobi..."
-CF_RESPONSE=$(safe_curl_response "$FE2_URL" "-I")
+CF_RESPONSE=$(safe_curl_response "$FE_URL" "-I")
 CF_HEADER=$(echo "$CF_RESPONSE" | grep -i "cf-ray" | tr -d '\r')
 LOCATION_TAG=$(echo $CF_HEADER | awk -F'-' '{print $NF}')
 
@@ -212,19 +199,9 @@ fi
 # ---------------------------------------------------------
 print_header "PHASE 4: SECURITY & CORS COMPLIANCE"
 
-# TEST A: Frontend 1 (Netherlands) -> Backend
-echo -e "${BOLD}Test A: Frontend 1 (Netherlands) -> Backend${NC}"
-CORS_RESPONSE_A=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $FE1_URL' -H 'Access-Control-Request-Method: GET'")
-HTTP_CODE_A=$(echo "$CORS_RESPONSE_A" | grep -E "^HTTP/" | awk '{print $2}' | tail -1)
-if [[ "$HTTP_CODE_A" == "204" || "$HTTP_CODE_A" == "200" ]]; then
-    check_status "PASS" "Access Granted (Status: $HTTP_CODE_A)"
-else
-    check_status "FAIL" "Access Denied (Status: $HTTP_CODE_A)"
-fi
-
-# TEST B: Frontend 2 (Nairobi) -> Backend
-echo -e "\n${BOLD}Test B: Frontend 2 (Nairobi) -> Backend${NC}"
-CORS_RESPONSE_B=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $FE2_URL' -H 'Access-Control-Request-Method: GET'")
+# TEST A: Frontend (Pages) -> Backend
+echo -e "\n${BOLD}Test A: Frontend (Pages) -> Backend${NC}"
+CORS_RESPONSE_B=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $FE_URL' -H 'Access-Control-Request-Method: GET'")
 HTTP_CODE_B=$(echo "$CORS_RESPONSE_B" | grep -E "^HTTP/" | awk '{print $2}' | tail -1)
 if [[ "$HTTP_CODE_B" == "204" || "$HTTP_CODE_B" == "200" ]]; then
     check_status "PASS" "Access Granted (Status: $HTTP_CODE_B)"
@@ -232,8 +209,8 @@ else
     check_status "FAIL" "Access Denied (Status: $HTTP_CODE_B)"
 fi
 
-# TEST C: The Hacker (Malicious Origin) -> Backend
-echo -e "\n${BOLD}Test C: The Hacker (Malicious Origin) -> Backend${NC}"
+# TEST B: The Hacker (Malicious Origin) -> Backend
+echo -e "\n${BOLD}Test B: The Hacker (Malicious Origin) -> Backend${NC}"
 CORS_RESPONSE_C=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $EVIL_ORIGIN' -H 'Access-Control-Request-Method: GET'")
 HTTP_CODE_C=$(echo "$CORS_RESPONSE_C" | grep -E "^HTTP/" | awk '{print $2}' | tail -1)
 if [[ "$HTTP_CODE_C" == "403" ]]; then
@@ -251,7 +228,7 @@ fi
 print_header "PHASE 5: CACHE OPTIMIZATION"
 
 echo -n "Checking Preflight Cache Duration... "
-CACHE_RESPONSE=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $FE2_URL' -H 'Access-Control-Request-Method: GET'")
+CACHE_RESPONSE=$(safe_curl_response "$BACKEND_URL/" "-I -X OPTIONS -H 'Origin: $FE_URL' -H 'Access-Control-Request-Method: GET'")
 CACHE_HEADER=$(echo "$CACHE_RESPONSE" | grep -i "Access-Control-Max-Age" | tr -d '\r')
 
 if [[ -n "$CACHE_HEADER" ]]; then
@@ -325,7 +302,7 @@ echo -n "Referrer-Policy: "
 echo "$HEADERS" | grep -q "referrer-policy" && echo -e "${GREEN}✓${NC}" || echo -e "${RED}✗${NC}"
 
 echo -e "\nSSL Certificate Check:"
-SSL_INFO=$(echo | openssl s_client -connect speed-test-backend.up.railway.app:443 -servername speed-test-backend.up.railway.app 2>/dev/null | openssl x509 -noout -dates -issuer 2>/dev/null)
+SSL_INFO=$(echo | openssl s_client -connect netgauge-backend.up.railway.app:443 -servername netgauge-backend.up.railway.app 2>/dev/null | openssl x509 -noout -dates -issuer 2>/dev/null)
 if [[ -n "$SSL_INFO" ]]; then
     echo "$SSL_INFO" | head -3
     check_status "PASS" "SSL certificate valid"
@@ -365,9 +342,9 @@ else
 fi
 
 echo -n "DNS Resolution Consistency: "
-DNS1=$(dig +short speed-test-backend.up.railway.app | head -1)
+DNS1=$(dig +short netgauge-backend.up.railway.app | head -1)
 sleep 1
-DNS2=$(dig +short speed-test-backend.up.railway.app | head -1)
+DNS2=$(dig +short netgauge-backend.up.railway.app | head -1)
 if [[ "$DNS1" == "$DNS2" ]]; then
     check_status "PASS" "DNS resolution stable ($DNS1)"
 else
@@ -461,7 +438,7 @@ print_header "PHASE 11: FRONTEND SPECIFIC TESTS"
 echo "Testing Frontend Assets..."
 
 # Robots.txt
-ROBOTS_STATUS=$(safe_curl "$FE2_URL/robots.txt" "-s -o /dev/null" 5)
+ROBOTS_STATUS=$(safe_curl "$FE_URL/robots.txt" "-s -o /dev/null" 5)
 if [[ "$ROBOTS_STATUS" == "200" ]]; then
     check_status "PASS" "Robots.txt available"
 else
@@ -469,7 +446,7 @@ else
 fi
 
 # Sitemap
-SITEMAP_STATUS=$(safe_curl "$FE2_URL/sitemap.xml" "-s -o /dev/null" 5)
+SITEMAP_STATUS=$(safe_curl "$FE_URL/sitemap.xml" "-s -o /dev/null" 5)
 if [[ "$SITEMAP_STATUS" == "200" ]]; then
     check_status "PASS" "Sitemap available"
 else
@@ -477,7 +454,7 @@ else
 fi
 
 # Static asset caching
-CSS_RESPONSE=$(safe_curl "$FE2_URL/main.css" "-I" 5)
+CSS_RESPONSE=$(safe_curl "$FE_URL/main.css" "-I" 5)
 CSS_STATUS=$(echo "$CSS_RESPONSE" | grep -i "cache-control" | tr -d '\r')
 if [[ -n "$CSS_STATUS" ]]; then
     check_status "PASS" "Static assets cached ($CSS_STATUS)"
@@ -486,7 +463,7 @@ else
 fi
 
 # Page size check
-PAGE_CONTENT=$(safe_curl "$FE2_URL/" "-s" 10)
+PAGE_CONTENT=$(safe_curl "$FE_URL/" "-s" 10)
 PAGE_SIZE=$(echo "$PAGE_CONTENT" | wc -c)
 if [[ $PAGE_SIZE -lt 50000 ]]; then
     check_status "PASS" "Page size reasonable (${PAGE_SIZE} bytes)"

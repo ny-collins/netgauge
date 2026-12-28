@@ -1,5 +1,5 @@
 // ========================================
-// SPEEDCHECK - MAIN ENTRY POINT
+// NETGAUGE - MAIN ENTRY POINT
 // ========================================
 
 import { queryDOMElements, DOM } from './dom.js';
@@ -65,7 +65,7 @@ async function initializeApp() {
 
         setupGlobalErrorHandling();
 
-        announceToScreenReader('SpeedCheck ready. Press the Start Test button to begin.');
+        announceToScreenReader('NetGauge ready. Press the Start Test button to begin.');
     }
 }
 

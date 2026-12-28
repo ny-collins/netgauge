@@ -1,6 +1,6 @@
-# SpeedCheck Architecture
+# NetGauge Architecture
 
-Complete system architecture and component interactions for SpeedCheck internet speed test application.
+Complete system architecture and component interactions for NetGauge internet speed test application.
 
 **Last Updated:** December 12, 2025
 
@@ -277,7 +277,7 @@ Server information and configuration.
 **Response:**
 ```json
 {
-  "name": "SpeedCheck Speed Test Server",
+  "name": "NetGauge Speed Test Server",
   "location": "EU WEST (Amsterdam, Netherlands)",
   "maxDownloadSize": 50,
   "maxUploadSize": 20,
@@ -308,7 +308,7 @@ Receive upload data for speed test.
 
 ```javascript
 {
-  apiBase: 'https://speed-test-backend.up.railway.app',
+  apiBase: 'https://netgauge-backend.up.railway.app',
   threads: { download: 4, upload: 4 },
   duration: { 
     download: { max: 20, min: 8, default: 10 },
@@ -396,8 +396,8 @@ if (contentLength > MAX_UPLOAD) return 413
 ### CORS
 ```javascript
 origin: [
-  'https://speed-test.up.railway.app',
-  'https://speed-test-ahc.pages.dev'
+  'https://netgauge.pages.dev',
+  'https://netgauge.pages.dev'
 ]
 ```
 

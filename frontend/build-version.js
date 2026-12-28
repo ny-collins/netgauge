@@ -34,8 +34,8 @@ let swContent = fs.readFileSync(swPath, 'utf8');
 
 // Update CACHE_NAME
 swContent = swContent.replace(
-    /const CACHE_NAME = 'speedcheck-v[\d.]+';/,
-    `const CACHE_NAME = 'speedcheck-v${version}';`
+    /const CACHE_NAME = 'netgauge-v[\d.]+';/,
+    `const CACHE_NAME = 'netgauge-v${version}';`
 );
 
 // Update versioned assets in ASSETS_TO_CACHE
