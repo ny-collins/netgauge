@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New PNG icons (192, 512, maskable 512, Apple touch 180) and new social-preview and learn-page images, which still showed the old name.
 - The 404 page inline script is now allowed by the Content-Security-Policy.
 
+### Security
+
+- `/api/download` now has a byte budget per client IP (default 2048 MB per hour) and a global one (default 5 GB per day), both configurable and answering `429` with `Retry-After`. Before this, `stream=true` had no size limit and no request-count limiter covered it, so one client could pull unbounded egress.
+- Streaming downloads are closed after `MAX_STREAM_SECONDS` (default 30).
+
 ## [1.69.1] - 2025-12-12
 
 ### Security

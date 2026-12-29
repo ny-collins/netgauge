@@ -8,8 +8,19 @@ const pino = require('pino');
 const pinoHttp = require('pino-http');
 const client = require('prom-client');
 const config = require('./config');
+const { createTransferBudget } = require('./lib/transferBudget');
 
 const app = express();
+
+// Byte budgets for /api/download (see config.transferBudget). Handlers read
+// app.locals.transferBudget on every request so tests can swap it.
+app.locals.transferBudget = createTransferBudget({
+  perKeyBytes: config.transferBudget.perIpBytes,
+  perKeyWindowMs: config.transferBudget.perIpWindowMs,
+  globalBytes: config.transferBudget.globalBytes,
+  globalWindowMs: config.transferBudget.globalWindowMs,
+});
+setInterval(() => app.locals.transferBudget.sweep(), 10 * 60 * 1000).unref();
 
 app.set('trust proxy', 1);
 
@@ -296,6 +307,17 @@ app.get('/api/download', circuitBreaker, (req, res) => {
   if (chunkKB > 1024) chunkKB = 1024;
   const chunkSize = chunkKB * 1024;
 
+  const budget = app.locals.transferBudget;
+  const budgetKey = req.ip;
+  const bytesNeeded = streamParam ? chunkSize : sizeInBytes;
+  if (budget.remaining(budgetKey) < bytesNeeded) {
+    const retryAfter = budget.retryAfterSeconds(budgetKey);
+    logger.warn({ ip: budgetKey, retryAfter }, 'Transfer budget exhausted');
+    res.setHeader('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: 'Transfer budget exhausted', retryAfter });
+  }
+  if (!streamParam) budget.consume(budgetKey, sizeInBytes);
+
   res.setHeader('Content-Type', 'application/octet-stream');
   if (!streamParam) {
     res.setHeader('Content-Length', sizeInBytes);
@@ -308,6 +330,7 @@ app.get('/api/download', circuitBreaker, (req, res) => {
 
   let sent = 0;
   let clientDisconnected = false;
+  const streamDeadline = Date.now() + config.maxStreamSeconds * 1000;
 
   req.on('close', () => {
     clientDisconnected = true;
@@ -327,6 +350,15 @@ app.get('/api/download', circuitBreaker, (req, res) => {
     }
 
     const currentChunkSize = chunkSize;
+
+    if (streamParam) {
+      if (Date.now() >= streamDeadline || budget.remaining(budgetKey) < currentChunkSize) {
+        res.end();
+        return;
+      }
+      budget.consume(budgetKey, currentChunkSize);
+    }
+
     const chunk = RANDOM_BUFFER.slice(0, currentChunkSize);
 
     const canContinue = res.write(chunk);

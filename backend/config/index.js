@@ -19,6 +19,18 @@ const config = {
 
   maxInflightRequests: parseInt(process.env.MAX_INFLIGHT_REQUESTS || '100', 10),
 
+  // Egress cost control. Download bytes are counted per client IP (hourly) and
+  // across all clients (daily). A limit of 0 disables that check.
+  transferBudget: {
+    perIpBytes: Math.round(parseFloat(process.env.TRANSFER_BUDGET_MB_PER_HOUR || '2048') * 1024 * 1024),
+    perIpWindowMs: parseInt(process.env.TRANSFER_BUDGET_WINDOW_MS || '3600000', 10),
+    globalBytes: Math.round(parseFloat(process.env.TRANSFER_BUDGET_GB_PER_DAY || '5') * 1024 * 1024 * 1024),
+    globalWindowMs: 86400000,
+  },
+
+  // A streaming download is closed after this many seconds. Real tests last at most ~22 s.
+  maxStreamSeconds: parseFloat(process.env.MAX_STREAM_SECONDS || '30'),
+
   corsOrigin: process.env.CORS_ORIGIN || '*',
 
   logLevel: process.env.LOG_LEVEL || 'info',
@@ -58,6 +70,22 @@ const validateConfig = (cfg) => {
 
   if (cfg.maxInflightRequests < 1) {
     errors.push(`Invalid MAX_INFLIGHT_REQUESTS: ${cfg.maxInflightRequests}. Must be at least 1.`);
+  }
+
+  if (!(cfg.transferBudget.perIpBytes >= 0)) {
+    errors.push('Invalid TRANSFER_BUDGET_MB_PER_HOUR. Must be 0 (off) or a positive number.');
+  }
+
+  if (!(cfg.transferBudget.globalBytes >= 0)) {
+    errors.push('Invalid TRANSFER_BUDGET_GB_PER_DAY. Must be 0 (off) or a positive number.');
+  }
+
+  if (!(cfg.transferBudget.perIpWindowMs >= 1000)) {
+    errors.push('Invalid TRANSFER_BUDGET_WINDOW_MS. Must be at least 1000.');
+  }
+
+  if (!(cfg.maxStreamSeconds >= 1)) {
+    errors.push('Invalid MAX_STREAM_SECONDS. Must be at least 1.');
   }
 
   if (errors.length > 0) {
