@@ -458,6 +458,5 @@ origin: [
 
 ---
 
-For version history, see [CHANGELOG.md](CHANGELOG.md).  
 For design rationale, see [DESIGN.md](DESIGN.md).  
 For deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).

@@ -200,4 +200,3 @@ MIT License - see [LICENSE](LICENSE) for details.
 - **[Design](docs/DESIGN.md)** - Design decisions and technical rationale
 - **[Deployment](docs/DEPLOYMENT.md)** - Deployment guide and environment configuration
 - **[Security](docs/SECURITY.md)** - Security architecture and audit results
-- **[Changelog](docs/CHANGELOG.md)** - Version history and release notes

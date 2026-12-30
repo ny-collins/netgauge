@@ -505,5 +505,4 @@ When in doubt: Choose simplicity.
 ---
 
 For implementation details, see [ARCHITECTURE.md](ARCHITECTURE.md).  
-For version history, see [CHANGELOG.md](CHANGELOG.md).  
 For deployment, see [DEPLOYMENT.md](DEPLOYMENT.md).

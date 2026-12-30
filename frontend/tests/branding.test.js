@@ -17,7 +17,6 @@ const BACKEND = 'https://netgauge-backend.up.railway.app';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'coverage']);
 const SKIP_FILES = new Set([
-    'docs/CHANGELOG.md',
     'frontend/tests/branding.test.js',
     'frontend/package-lock.json',
     'backend/package-lock.json'
@@ -59,7 +58,7 @@ function inlineScriptHashes(html) {
 }
 
 describe('branding', () => {
-    test('no old project name or URL remains outside the changelog', () => {
+    test('no old project name or URL remains anywhere in the repo', () => {
         const offenders = [];
         for (const file of walk(root)) {
             const rel = path.relative(root, file).split(path.sep).join('/');
