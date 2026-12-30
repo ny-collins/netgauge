@@ -1,7 +1,7 @@
 
 import { CONFIG } from '../config.js';
 import { STATE } from '../state.js';
-import { scheduleIdleTask, cancelIdleTask, performanceMonitor, measureLoadedLatency } from '../utils.js';
+import { scheduleIdleTask, cancelIdleTask, performanceMonitor, measureLoadedLatency, createBudgetError } from '../utils.js';
 import { updateGauge, setProgress, announceToScreenReader, startSpeedCurve, updateSpeedCurve, stopSpeedCurve, highlightTrayCard } from '../ui.js';
 
 export async function measureDownload() {
@@ -31,6 +31,7 @@ export async function measureDownload() {
 
         let idleTaskId = null;
         let smoothedSpeed = 0;
+        let limitReached = false; // server closed the streams early (data limit)
         let lastUiUpdate = 0;
         const UI_UPDATE_INTERVAL = 100; // Update UI every 100ms for smooth animation
         const testStartTime = performance.now(); // Track when test actually started
@@ -146,10 +147,16 @@ export async function measureDownload() {
                     stability,
                     loadedLatency: loadedLatency,
                     confidence: confidence || 0,
-                    warnings: warnings || []
+                    warnings: limitReached
+                        ? [...(warnings || []), 'Server data limit reached; result is from a shorter test']
+                        : (warnings || [])
                 });
                 break;
-            }                case 'download_error':
+            }                case 'limit_reached':
+                limitReached = true;
+                break;
+
+            case 'download_error':
                 console.error('[Download] Worker error:', data.error);
                 cleanup();
                 if (idleTaskId) {
@@ -157,7 +164,11 @@ export async function measureDownload() {
                     idleTaskId = null;
                 }
                 worker.terminate();
-                reject(new Error(`Download test failed: ${data.error}`));
+                if (data.code === 'budget_exhausted') {
+                    reject(createBudgetError(data.scope, data.retryAfter));
+                } else {
+                    reject(new Error(`Download test failed: ${data.error}`));
+                }
                 break;
             }
         };

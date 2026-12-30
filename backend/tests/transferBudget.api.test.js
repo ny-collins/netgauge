@@ -68,6 +68,18 @@ describe('download transfer budget', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   }, 15000);
 
+  test('429 body says whether the client or the whole server is out of budget', async () => {
+    app.locals.transferBudget = createTransferBudget({ perKeyBytes: 1 * MB, perKeyWindowMs: 60000 });
+    let res = await request(app).get('/api/download?size=2');
+    expect(res.status).toBe(429);
+    expect(res.body.scope).toBe('client');
+    app.locals.transferBudget = createTransferBudget({ globalBytes: 1 * MB, globalWindowMs: 86400000 });
+    res = await request(app).get('/api/download?size=2');
+    expect(res.status).toBe(429);
+    expect(res.body.scope).toBe('global');
+    expect(res.body.retryAfter).toBeGreaterThan(86000);
+  });
+
   test('disabled budget leaves sized downloads unrestricted', async () => {
     app.locals.transferBudget = createTransferBudget({});
     const res = await request(app).get('/api/download?size=1');

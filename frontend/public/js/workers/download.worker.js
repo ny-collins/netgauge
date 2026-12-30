@@ -6,7 +6,8 @@ const MESSAGE_TYPES = {
     PROGRESS_UPDATE: 'progress_update',
     DOWNLOAD_COMPLETE: 'download_complete',
     DOWNLOAD_ERROR: 'download_error',
-    ABORT: 'abort'
+    ABORT: 'abort',
+    LIMIT_REACHED: 'limit_reached'
 };
 
 let isRunning = false;
@@ -21,6 +22,10 @@ let lastIntervalSpeed = 0;
 let warmupPeriodEnd = 0; // When warm-up period ends
 let failedThreads = new Set(); // Track which threads have failed
 let totalThreadCount = 0; // Track total threads for failure rate calculation
+let counters = []; // per-thread byte counters of the running test
+let endedThreads = new Set(); // threads the server stopped (HTTP 429 or stream closed early)
+let budgetBlocked = null; // { scope, retryAfter } once the server has answered 429
+let settled = false; // true once the "every thread ended" outcome has been reported
 
 let config = {};
 
@@ -46,6 +51,41 @@ function calculateStability(samples) {
     return Math.max(0, Math.min(100, (1 - variance * 10) * 100));
 }
 
+async function readBudgetBody(response) {
+    let body = null;
+    try { body = await response.json(); } catch (e) { /* body is not JSON */ }
+    let header = NaN;
+    try { header = Number(response.headers.get('Retry-After')); } catch (e) { /* header not readable */ }
+    return {
+        scope: body && body.scope === 'global' ? 'global' : 'client',
+        retryAfter: Number(body && body.retryAfter) || header || 60
+    };
+}
+
+// Called when a thread stops because the server ended it, not because the test did.
+// Once no thread can still deliver data, finish instead of idling until max duration.
+function checkAllEnded() {
+    if (settled || !isRunning || abortController.signal.aborted) return;
+    if (endedThreads.size === 0) return;
+    if (endedThreads.size + failedThreads.size < totalThreadCount) return;
+    settled = true;
+
+    const received = counters.reduce((sum, c) => sum + c.bytes, 0);
+    isRunning = false;
+    if (received === 0) {
+        self.postMessage({
+            type: MESSAGE_TYPES.DOWNLOAD_ERROR,
+            code: budgetBlocked ? 'budget_exhausted' : undefined,
+            scope: budgetBlocked ? budgetBlocked.scope : undefined,
+            retryAfter: budgetBlocked ? budgetBlocked.retryAfter : undefined,
+            error: budgetBlocked ? 'Transfer budget exhausted' : 'Server closed the connection'
+        });
+    } else {
+        self.postMessage({ type: MESSAGE_TYPES.LIMIT_REACHED });
+    }
+    abortController.abort();
+}
+
 async function downloadThread(threadId, byteCounter) {
     let retryCount = 0;
     const maxRetries = config.maxRetries || 2;
@@ -66,23 +106,40 @@ async function downloadThread(threadId, byteCounter) {
             
             clearTimeout(timeoutId);
 
+            if (response.status === 429) {
+                // Data budget used up: retrying cannot help and is not a thread failure.
+                if (!budgetBlocked) budgetBlocked = await readBudgetBody(response);
+                endedThreads.add(threadId);
+                checkAllEnded();
+                return;
+            }
+
             if (!response.ok) throw new Error(`Status ${response.status}`);
             if (!response.body) throw new Error('No body');
 
             const reader = response.body.getReader();
+            let serverEnded = false;
 
             while (isRunning && !abortController.signal.aborted) {
                 const { done, value } = await reader.read();
-                if (done) break;
+                if (done) {
+                    serverEnded = isRunning && !abortController.signal.aborted;
+                    break;
+                }
                 byteCounter.bytes += value.length;
             }
 
             try { await reader.cancel(); } catch (e) { /* Ignore cancel errors */ }
+
+            if (serverEnded) {
+                endedThreads.add(threadId);
+                checkAllEnded();
+            }
             
             break;
 
         } catch (error) {
-            if (error.name === 'AbortError' || STATE.cancelling) {
+            if (error.name === 'AbortError' || abortController.signal.aborted) {
                 break;
             }
             
@@ -93,6 +150,7 @@ async function downloadThread(threadId, byteCounter) {
             } else {
                 console.error(`[Download Worker] Thread ${threadId} failed after ${maxRetries} retries:`, error);
                 failedThreads.add(threadId);
+                checkAllEnded();
                 
                 // Check if majority of threads have failed
                 const failureRate = failedThreads.size / totalThreadCount;
@@ -176,9 +234,13 @@ self.onmessage = async function(e) {
         lastSampleTime = 0;
         lastBytes = 0;
         failedThreads.clear(); // Reset failed threads tracker
+        endedThreads.clear();
+        budgetBlocked = null;
+        settled = false;
         totalThreadCount = threadCount; // Store total thread count
 
         const byteCounters = Array.from({ length: threadCount }, () => ({ bytes: 0 }));
+        counters = byteCounters;
 
         byteCounters.forEach((counter, i) => {
             downloadThread(i, counter);

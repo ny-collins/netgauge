@@ -61,10 +61,10 @@ function createTransferBudget(opts = {}) {
   }
 
   // Seconds until the window that is currently blocking this key resets.
-  function retryAfterSeconds(key) {
+  function retryAfterSeconds(key, bytes = 1) {
     let ms = 0;
-    if (perKeyBytes > 0 && perKeyBytes - keyBucket(key).used <= 0) ms = Math.max(ms, keyBucket(key).resetAt - now());
-    if (globalBytes > 0 && globalBytes - theGlobal().used <= 0) ms = Math.max(ms, theGlobal().resetAt - now());
+    if (perKeyBytes > 0 && perKeyBytes - keyBucket(key).used < bytes) ms = Math.max(ms, keyBucket(key).resetAt - now());
+    if (globalBytes > 0 && globalBytes - theGlobal().used < bytes) ms = Math.max(ms, theGlobal().resetAt - now());
     if (ms === 0) {
       // Not blocked on a limit: report the shortest window reset as a hint.
       const candidates = [];
@@ -73,6 +73,13 @@ function createTransferBudget(opts = {}) {
       ms = candidates.length ? Math.min(...candidates) : 0;
     }
     return Math.max(1, Math.ceil(ms / 1000));
+  }
+
+  // Which limit cannot cover `bytes`: 'client', 'global', or null if neither blocks.
+  function blockedBy(key, bytes = 1) {
+    if (perKeyBytes > 0 && perKeyBytes - keyBucket(key).used < bytes) return 'client';
+    if (globalBytes > 0 && globalBytes - theGlobal().used < bytes) return 'global';
+    return null;
   }
 
   function sweep() {
@@ -86,6 +93,7 @@ function createTransferBudget(opts = {}) {
     remaining,
     consume,
     retryAfterSeconds,
+    blockedBy,
     sweep,
     size: () => keyed.size,
     enabled: perKeyBytes > 0 || globalBytes > 0,

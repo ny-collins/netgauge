@@ -310,11 +310,12 @@ app.get('/api/download', circuitBreaker, (req, res) => {
   const budget = app.locals.transferBudget;
   const budgetKey = req.ip;
   const bytesNeeded = streamParam ? chunkSize : sizeInBytes;
-  if (budget.remaining(budgetKey) < bytesNeeded) {
-    const retryAfter = budget.retryAfterSeconds(budgetKey);
-    logger.warn({ ip: budgetKey, retryAfter }, 'Transfer budget exhausted');
+  const blockedBy = budget.blockedBy(budgetKey, bytesNeeded);
+  if (blockedBy) {
+    const retryAfter = budget.retryAfterSeconds(budgetKey, bytesNeeded);
+    logger.warn({ ip: budgetKey, scope: blockedBy, retryAfter }, 'Transfer budget exhausted');
     res.setHeader('Retry-After', String(retryAfter));
-    return res.status(429).json({ error: 'Transfer budget exhausted', retryAfter });
+    return res.status(429).json({ error: 'Transfer budget exhausted', scope: blockedBy, retryAfter });
   }
   if (!streamParam) budget.consume(budgetKey, sizeInBytes);
 

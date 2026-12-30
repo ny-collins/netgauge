@@ -121,6 +121,35 @@ export function getFriendlyError(errorMessage) {
     return errorMessage || 'An unexpected error occurred. Please try again.';
 }
 
+// "90" -> "2 minutes". Rounds up so the user never retries too early.
+export function formatRetryAfter(seconds) {
+    const s = Math.max(1, Math.ceil(Number(seconds) || 0));
+    if (s < 60) return s === 1 ? '1 second' : `${s} seconds`;
+    if (s < 3600) {
+        const m = Math.ceil(s / 60);
+        return m === 1 ? '1 minute' : `${m} minutes`;
+    }
+    const h = Math.ceil(s / 3600);
+    return h === 1 ? '1 hour' : `${h} hours`;
+}
+
+// scope is 'client' (this connection used its allowance) or 'global' (the server did).
+export function budgetMessage(scope, retryAfter) {
+    const wait = formatRetryAfter(retryAfter);
+    if (scope === 'global') {
+        return `The test server has reached its daily data limit. Please try again in ${wait}.`;
+    }
+    return `You have used up the data allowance for this connection. Please try again in ${wait}.`;
+}
+
+export function createBudgetError(scope, retryAfter) {
+    const error = new Error(budgetMessage(scope, retryAfter));
+    error.code = 'budget_exhausted';
+    error.scope = scope === 'global' ? 'global' : 'client';
+    error.retryAfter = retryAfter;
+    return error;
+}
+
 export function getConnectionType() {
     if (!navigator.connection && !navigator.mozConnection && !navigator.webkitConnection) {
         return 'Unknown';

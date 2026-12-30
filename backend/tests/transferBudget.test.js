@@ -73,6 +73,25 @@ describe('transferBudget (pure module)', () => {
     expect(g.retryAfterSeconds('y')).toBe(86400);
   });
 
+  test('blockedBy names the limit that cannot cover the request', () => {
+    const c = clock();
+    const b = createTransferBudget({ perKeyBytes: 500, globalBytes: 600, now: c.now });
+    expect(b.blockedBy('a', 500)).toBe(null);
+    expect(b.blockedBy('a', 501)).toBe('client');
+    b.consume('a', 450);
+    expect(b.blockedBy('b', 300)).toBe('global');
+    expect(b.blockedBy('b', 100)).toBe(null);
+  });
+
+  test('retryAfterSeconds uses the window of the limit that blocks the request', () => {
+    const c = clock();
+    const g = createTransferBudget({ perKeyBytes: 1000, perKeyWindowMs: 60000, globalBytes: 100, globalWindowMs: 86400000, now: c.now });
+    expect(g.retryAfterSeconds('a', 500)).toBe(86400);
+    const k = createTransferBudget({ perKeyBytes: 1000, perKeyWindowMs: 60000, globalBytes: 1000000, globalWindowMs: 86400000, now: c.now });
+    k.consume('a', 900);
+    expect(k.retryAfterSeconds('a', 200)).toBe(60);
+  });
+
   test('sweep removes expired keys', () => {
     const c = clock();
     const b = createTransferBudget({ perKeyBytes: 100, perKeyWindowMs: 1000, now: c.now });

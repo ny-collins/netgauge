@@ -183,9 +183,13 @@ async function startTest() {
 
     } catch (error) {
         console.error('[Test] Error:', error);
-        showStatus(getFriendlyError(error.message), 'error');
+        if (error.code === 'budget_exhausted') {
+            showStatus(error.message, 'warning', 15000);
+        } else {
+            showStatus(getFriendlyError(error.message), 'error');
+        }
 
-        if (DOM.retryTest) DOM.retryTest.hidden = false;
+        if (DOM.retryTest) DOM.retryTest.hidden = error.code === 'budget_exhausted';
     } finally {
         cleanupTest();
     }
@@ -216,6 +220,7 @@ async function runPhase(name, testFn, maxRetries = 2) {
             lastError = error;
 
             if (STATE.cancelling ||
+                error.code === 'budget_exhausted' ||
                 error.message.includes('cancelled') ||
                 error.message.includes('Invalid') ||
                 error.message.includes('aborted')) {

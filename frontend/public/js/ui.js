@@ -460,7 +460,7 @@ export function setProgress(percent) {
     }
 }
 
-export function showStatus(message, type = 'info') {
+export function showStatus(message, type = 'info', durationMs = 5000) {
     if (!DOM.statusBar) return;
 
     DOM.statusBar.setAttribute('data-type', type);
@@ -470,7 +470,7 @@ export function showStatus(message, type = 'info') {
 
     setTimeout(() => {
         if (DOM.statusBar) DOM.statusBar.hidden = true;
-    }, 5000);
+    }, durationMs);
 }
 
 let countdownInterval = null;
