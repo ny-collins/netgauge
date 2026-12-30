@@ -1,202 +1,95 @@
-# NetGauge <img src="frontend/public/assets/favicon.svg" alt="⚡" width="32" height="32" style="vertical-align: middle;">
+# NetGauge <img src="frontend/public/assets/favicon.svg" alt="NetGauge logo" width="32" height="32" style="vertical-align: middle;">
 
-> Test your real-world international internet speed with production-grade performance
+> An internet speed test that measures the path to a fixed, distant server, so you can see what your connection does for content that is not hosted next door.
 
-[![Live Demo](https://img.shields.io/badge/demo-live-success)](https://netgauge.pages.dev/)
+[![Live](https://img.shields.io/badge/demo-live-success)](https://netgauge.pages.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license)
-[![Audit System](https://img.shields.io/badge/audit-comprehensive-green)](#audit-system)
 
-**[🚀 Try it live](https://netgauge.pages.dev/)** • **[📚 Learn More](https://netgauge.pages.dev/learn)**
+**[Try it](https://netgauge.pages.dev/)** · **[Learn how it works](https://netgauge.pages.dev/learn)**
 
 > NetGauge is an independent project and is not affiliated with or endorsed by Ookla.
 
-## 🎯 What Makes NetGauge Different?
+## Why this exists
 
-NetGauge measures your **real-world international connectivity** with a **distributed global architecture**:
+Most speed tests pick the nearest server, so they mostly report how fast your link to your own ISP is. In a country where much of the content people use is served from Europe, Asia or the US, that is not what they experience. NetGauge was built after noticing that customers on very different packages (8 to 63 Mbps) saw much smaller differences than expected when they used international content.
 
-| Feature | NetGauge | Traditional Speed Tests |
-|---------|------------|------------------------|
-| **Server Location** | Amsterdam, Netherlands (Primary) + Nairobi, Kenya (Regional) | Nearest server |
-| **What It Measures** | Real international performance with geographic optimization | Local network capacity |
-| **Architecture** | Production-grade with Web Workers, comprehensive audit system | Basic client-side testing |
-| **Use Case** | Global content streaming, international calls, CDN performance | Local ISP testing |
+The test server is in Amsterdam, on purpose. Every test, from anywhere, measures the same long path, so results are comparable between users and over time. A short path would hide the effect of distance, routing and the TCP window/RTT limit that bounds a single connection's throughput.
 
-## ✨ Key Features
+## What a test does
 
-- **⚡ Real-time Testing** - Live gauge with download, upload, latency & jitter using Web Workers
-- **📊 Variance Graph** - Real-time speed visualization with bufferbloat detection (stability analysis)
-- **🎯 Measurement Quality** - Confidence scoring (0-100%) with detailed quality indicators
-- **🧪 Physics-Aware Analysis** - Educational context explaining latency, jitter, and speed results based on distance and routing
-- **📊 Transparent Metrics** - Sample counts, outlier detection, measurement methodology visible
-- **🌍 Geographic Context** - Distance calculation, network type detection, server location display
-- **📈 History & Statistics** - Local storage with averages, trends, and test count (privacy-focused)
-- **🛠️ PWA Support** - Add to home screen for app-like experience with background sync
-- **🔒 Zero Dependencies** - Pure vanilla JavaScript, fast loading, secure by design
-- **📚 Comprehensive Audit** - Built-in monitoring system for performance & security validation
-- **🎓 Educational Content** - Learn page explaining internet concepts and performance metrics
-- **♿ Accessibility** - Screen reader support, ARIA labels, keyboard navigation
-- **🔬 Scientific Accuracy** - TCP slow start compensation with statistical outlier removal (MAD)
-- **💎 Visual Polish** - Smooth animations, loading skeletons, button interactions, tabular numbers
-- **🌐 Split Deployment** - Frontend on Cloudflare Pages, speed-test server on Railway (Amsterdam)
-- **🛡️ Production Security** - HSTS, CSP, security headers, X-Powered-By removal, helmet.js protection
+1. **Latency and jitter** against the server, with outlier removal on the samples.
+2. **Download:** several parallel streaming connections (4 by default, adjusted to the measured latency and jitter, up to 8). The first 2 seconds are excluded as warm-up. The test runs about 15 seconds and can stop earlier once the speed is stable.
+3. **Upload:** the same idea using parallel XHR uploads of a reusable 5 MB blob.
+4. **Loaded latency** is measured during the transfers, which exposes bufferbloat.
+5. **Confidence score** (0 to 100) from sample count, duration, volume transferred, variance and thread failures, shown with warnings when a result is weak.
 
-## 🚀 Quick Start
+Results, a live speed graph and the last 50 tests are kept in your browser's local storage. Nothing is sent to a server except the test traffic itself.
 
-### 🌐 Live Demos
-- **NetGauge**: **[netgauge.pages.dev](https://netgauge.pages.dev/)**
+## Data limits
 
-### 🔍 Run System Audit
-```bash
-# Comprehensive health check (11 test phases)
-./audit.sh
+The server pays for every byte it sends, so download traffic is capped:
+
+| Limit | Default | Setting |
+|-------|---------|---------|
+| Per client IP | 2048 MB per hour | `TRANSFER_BUDGET_MB_PER_HOUR` |
+| Whole server | 5 GB per day | `TRANSFER_BUDGET_GB_PER_DAY` |
+| One streaming download | 30 seconds | `MAX_STREAM_SECONDS` |
+
+Over a limit the API answers `429` with `Retry-After`, and the page tells the user when to try again. If the limit is reached during a test, the test ends early and the result carries a warning. Clients behind one shared IP share that IP's allowance. Setting a limit to `0` turns it off. See [Deployment](docs/DEPLOYMENT.md).
+
+## Architecture
+
+```
+Browser ──► Cloudflare Pages (static frontend, frontend/public)
+   │
+   └──────► Railway (Node + Express API, backend/, Amsterdam)
+              /api/ping  /api/download  /api/upload  /api/info  /health
 ```
 
-### 💻 Local Development
+- **Frontend:** static HTML, CSS and JavaScript (ES modules), with the heavy work in Web Workers. There is no framework. Icons come from `lucide` loaded from unpkg. It is installable as a PWA.
+- **Backend:** Express 5 on Node 22 or newer. Random data comes from a pre-generated 1 MB buffer. Protections: helmet headers, CORS allow-list, request rate limiting on the light endpoints, a circuit breaker on concurrent requests, byte budgets on downloads, size caps, and structured logs with Prometheus metrics.
+- **Frontend server:** `frontend/server.js` is a small Express static server with the same security headers, used for local development. In production, Cloudflare Pages serves the files and `frontend/public/_headers` sets the headers.
+
+More detail in [Architecture](docs/ARCHITECTURE.md) and [Design](docs/DESIGN.md).
+
+## Run it locally
+
+Requires Node 22 or newer.
 
 ```bash
-# Clone repository
 git clone https://github.com/ny-collins/netgauge.git
 cd netgauge
 
-# Install dependencies
-cd backend && npm install
-cd ../frontend && npm install
+(cd backend && npm install)
+(cd frontend && npm install)
 
-# Run locally
-cd backend && npm run dev  # API server on :3000
-cd ../frontend && npm start  # Frontend on :8080
+# terminal 1: API on :3000
+cd backend && npm run dev
+
+# terminal 2: frontend on :8080 (API_URL lets the Content-Security-Policy allow the local API)
+cd frontend && API_URL=http://localhost:3000 npm start
 ```
 
-**⚠️ Important:** Test against live deployments for accurate results. Local testing shows unrealistic speeds.
+On `localhost` the frontend talks to `http://localhost:3000` automatically. Speeds against a local server are not meaningful: they only test your loopback interface.
 
-## 🏗️ Architecture
-
-NetGauge uses a **production-grade distributed architecture** with Web Workers for optimal performance:
-
-### System Components
-- **Frontend:** Pure HTML/CSS/JS with Web Workers for heavy computation
-- **Backend:** Node.js + Express API with pre-generated buffers for CPU efficiency
-- **Deployment:** Railway (EU West, backend) + Cloudflare Pages (frontend)
-- **Audit System:** Comprehensive 11-phase monitoring and health checks
-
-### Performance Optimizations
-- **🧵 Web Workers**: Heavy stream processing off main thread prevents UI blocking
-- **⚡ Progressive Enhancement**: Device-aware update intervals (50-200ms)
-- **🧠 Memory Management**: Pre-allocated buffers prevent GC pauses during tests
-- **🎯 Idle Task Scheduling**: Non-critical monitoring during browser idle periods
-- **🔄 Request Caching**: 24-hour CORS preflight caching for instant repeated tests
-
-### Geographic Distribution
-```
-┌─────────────────┐    ┌─────────────────┐
-│   Nairobi       │    │   Amsterdam     │
-│   (Cloudflare)  │◄──►│   (Railway)     │
-│   Frontend      │    │   Backend       │
-│   14ms latency  │    │   180ms latency │
-└─────────────────┘    └─────────────────┘
-         ▲                       ▲
-         │ 3x faster for         │ Global users
-         │ African users         │
-```
-
-## 🔍 Audit System
-
-NetGauge includes a comprehensive **11-phase audit system** for production monitoring:
+### Tests
 
 ```bash
-./audit.sh  # Run complete system health check
+(cd backend && npm test)
+(cd frontend && npm test)
 ```
 
-**Audit Coverage:**
-- ✅ **Geographical Latency** - User perspective performance
-- ✅ **Infrastructure Forensics** - Cloudflare location verification
-- ✅ **Backend Handshake Analysis** - Connection overhead measurement
-- ✅ **Security & CORS Compliance** - Access control validation
-- ✅ **Cache Optimization** - Preflight caching verification
-- ✅ **Performance Deep Dive** - Response consistency & cold starts
-- ✅ **Security Headers & SSL** - Certificate & header validation (HSTS, CSP, X-Frame-Options)
-- ✅ **Network & Protocol Tests** - IPv6, HTTP/2, compression
-- ✅ **Load & Stress Testing** - Concurrent requests & rate limiting
-- ✅ **Error Handling & Edge Cases** - Robustness validation
-- ✅ **Frontend Specific Tests** - SEO, caching, page optimization
+### Audit script
 
-## 📋 Recent Updates
+`./audit.sh` checks the live deployment in 11 phases: latency from your location, Cloudflare location, backend cold start, CORS, caching, response consistency, security headers and TLS, protocol support (IPv6, HTTP/2, compression), load and rate limiting, error handling, and frontend pages. It sends real requests to production, including a load test against the rate limiter. `--skip-cold-start` skips the 5 minute cold-start phase.
 
-### v1.69.0 (Current)
-- 🧪 **Physics-Aware Analysis** - Educational explanations replacing subjective quality badges (speed-of-light calculations, routing context)
-- 🎨 **UI Refinements** - 45:55 split ratio, secondary metrics layout (compact ping/jitter), transparent gauge styling
-- 📊 **Complete Graph History** - Removed 50-sample limit, all data shown with horizontal compression
-- 🐛 **Critical Fixes** - JavaScript selectors updated for secondary metrics, eslint compliance achieved
-- 💎 **Gauge Sizing** - Increased to 360px for better visual impact, resolved CSS conflicts
+## Documentation
 
-### v1.66.0
-- 🎨 **Desktop UI Overhaul** - Two-column layout with sticky gauge and hierarchical results matrix
-- 📊 **Real-time Variance Graph** - Canvas-based speed visualization with bufferbloat detection (stability <10% excellent, >30% poor)
-- 📖 **Interactive Accordion Footer** - 6 expandable sections for methodology, privacy, and educational content
-- 🎯 **Enhanced Start Button** - 360px circular gradient design with pulse animation
-- ⚡ **Real-time Data Collection** - Rolling buffer at 100ms intervals for smooth graph updates
+- **[Architecture](docs/ARCHITECTURE.md)** - components, test flow and API reference
+- **[Design](docs/DESIGN.md)** - design decisions and rationale
+- **[Deployment](docs/DEPLOYMENT.md)** - deploying, configuration and cost control
+- **[Security](docs/SECURITY.md)** - security model
 
-### v1.65.0
-- 🔬 **Scientific Measurement Accuracy** - TCP slow start compensation with byte tracking for professional-grade results
-- 📈 **Bufferbloat Detection** - Loaded latency measurement during active transfers for network quality analysis
-- ⚡ **Enhanced Responsiveness** - Asynchronous completion handling prevents UI freezing during test results
-- 🐛 **Critical Bug Fixes** - Race condition resolution, cancellation logic fix, ES module integration
+## License
 
-### v1.64.0
-- 🚀 **Production-Grade Architecture** - Web Workers implementation for smooth 60fps UI during speed tests
-- 📊 **Comprehensive Audit System** - 11-phase automated monitoring and health checks
-- 🌍 **Geographic Optimization** - Frontend on Cloudflare Pages, test server in Amsterdam (Railway)
-
-### v1.63.0
-- ⚡ **Performance Optimizations** - Progressive enhancement, idle task scheduling, frame monitoring
-- 🛡️ **Security Improvements** - PWA update banner security fix
-- 🔧 **Critical Bug Fixes** - Module imports, speed calculations, sparkline rendering
-
-## 🎨 Recent Enhancements (v1.0.0)
-
-### Phase 1-5 Implementation Complete
-
-**Measurement Quality Visibility**
-- Confidence scoring (0-100%) for all test types (download/upload/latency)
-- Color-coded indicators: High (≥85%), Medium (70-84%), Low (50-69%), Very Low (<50%)
-- Detailed modals with sample counts, outlier info, and methodology
-- 5-factor confidence calculation for speed tests, 3-factor for latency
-
-**Geographic Context**
-- Real-time distance calculation to Amsterdam server
-- Network type detection (WiFi, 4G, etc.) via Network Information API
-- Test context panel with server location, distance, connection, timestamp
-- Geolocation integration with Great Circle distance formula
-
-**Local History & Statistics**
-- localStorage-based history (50 test limit)
-- Privacy notice: "History stored locally on this device only"
-- Aggregate statistics: average download/upload/latency, test count
-- Chart visualization with export/clear functionality
-
-**Learn Page Integration**
-- Tooltip helper functions for contextual education
-- Smooth navigation from results to learning content
-- Enhanced accessibility and mobile responsiveness
-
-**Visual Polish**
-- Tabular numerals for consistent number display
-- Smooth number counting animations with easing
-- Button ripple effects and micro-interactions
-- Loading skeletons with shimmer animations
-- Professional tooltip system with positioning
-- Pulse animations for loading states
-
-See [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) for complete implementation details.
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
----
-
-## 📚 Documentation
-- **[Architecture](docs/ARCHITECTURE.md)** - System architecture, test flow, and API reference
-- **[Design](docs/DESIGN.md)** - Design decisions and technical rationale
-- **[Deployment](docs/DEPLOYMENT.md)** - Deployment guide and environment configuration
-- **[Security](docs/SECURITY.md)** - Security architecture and audit results
+MIT. See [LICENSE](LICENSE).
