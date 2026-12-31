@@ -109,7 +109,7 @@ describe('branding', () => {
 describe('deployment consistency', () => {
     test('backend URL is the same in config.js, _headers and frontend/server.js', () => {
         expect(read('frontend/public/js/config.js')).toContain("'" + BACKEND + "'");
-        expect(read('frontend/public/_headers')).toContain('connect-src \'self\' ' + BACKEND + ' ');
+        expect(read('frontend/public/_headers')).toContain('connect-src \'self\' ' + BACKEND + ';');
         expect(read('frontend/server.js')).toContain("'" + BACKEND + "'");
     });
 

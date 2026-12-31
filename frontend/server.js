@@ -26,11 +26,11 @@ app.use(compression({
 app.use((req, res, next) => {
     res.setHeader('Content-Security-Policy',
         'default-src \'self\';' +
-        'script-src \'self\' https://unpkg.com \'sha256-svcEdWetH/z7RMYzmk3gQcGOgRHKrwMZvIO6FLJpIIU=\' \'sha256-Ngw5Ck3DqZdp6C8FAwkH5ltLdQafJj5x8MJ/ih+UtJs=\' \'sha256-q3AFoTIN3lOVJ+li6O7fTjdOvta4AxvurutwJNUvkeQ=\' \'sha256-9lwGS9J8NMQpRL9AqusKI7nhqIhnvuHrSN1Ni0hB/Ww=\'; ' +
+        'script-src \'self\' \'sha256-svcEdWetH/z7RMYzmk3gQcGOgRHKrwMZvIO6FLJpIIU=\' \'sha256-Ngw5Ck3DqZdp6C8FAwkH5ltLdQafJj5x8MJ/ih+UtJs=\' \'sha256-q3AFoTIN3lOVJ+li6O7fTjdOvta4AxvurutwJNUvkeQ=\' \'sha256-9lwGS9J8NMQpRL9AqusKI7nhqIhnvuHrSN1Ni0hB/Ww=\'; ' +
         'style-src \'self\'; ' +
         'img-src \'self\' data: https:; ' +
         'font-src \'self\' data:; ' +
-        `connect-src 'self' ${API_URL} https://unpkg.com; ` +
+        `connect-src 'self' ${API_URL}; ` +
         'worker-src \'self\' blob:; ' +
         'frame-ancestors \'none\'; ' +
         'base-uri \'self\'; ' +

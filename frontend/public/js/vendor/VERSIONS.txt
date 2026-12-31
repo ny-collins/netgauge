@@ -1,0 +1,4 @@
+lucide 1.98.0
+source: npm package "lucide", file dist/umd/lucide.min.js
+licence: ISC (see lucide.LICENSE.txt)
+sha256 8977082a56168ee5f605fee19eabff01554c332631b40b8e9b2b611d98d3a7b2
