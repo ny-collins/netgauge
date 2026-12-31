@@ -35,7 +35,7 @@ The server pays for every byte it sends, so download traffic is capped:
 | Whole server | 5 GB per day | `TRANSFER_BUDGET_GB_PER_DAY` |
 | One streaming download | 30 seconds | `MAX_STREAM_SECONDS` |
 
-Over a limit the API answers `429` with `Retry-After`, and the page tells the user when to try again. If the limit is reached during a test, the test ends early and the result carries a warning. Clients behind one shared IP share that IP's allowance. Setting a limit to `0` turns it off. See [Deployment](docs/DEPLOYMENT.md).
+Over a limit the API answers `429` with `Retry-After`, and the page tells the user when to try again. If the limit is reached during a test, the test ends early and the result carries a warning. Clients behind one shared IP share that IP's allowance. Setting a limit to `0` turns it off. All settings are environment variables, listed in `backend/.env.example`.
 
 ## Architecture
 
@@ -46,11 +46,9 @@ Browser ──► Cloudflare Pages (static frontend, frontend/public)
               /api/ping  /api/download  /api/upload  /api/info  /health
 ```
 
-- **Frontend:** static HTML, CSS and JavaScript (ES modules), with the heavy work in Web Workers. There is no framework. Icons come from `lucide` loaded from unpkg. It is installable as a PWA.
+- **Frontend:** static HTML, CSS and JavaScript (ES modules), with the heavy work in Web Workers. There is no framework. Icons use the `lucide` library, vendored in `frontend/public/js/vendor` and served from the same origin. It is installable as a PWA.
 - **Backend:** Express 5 on Node 22 or newer. Random data comes from a pre-generated 1 MB buffer. Protections: helmet headers, CORS allow-list, request rate limiting on the light endpoints, a circuit breaker on concurrent requests, byte budgets on downloads, size caps, and structured logs with Prometheus metrics.
 - **Frontend server:** `frontend/server.js` is a small Express static server with the same security headers, used for local development. In production, Cloudflare Pages serves the files and `frontend/public/_headers` sets the headers.
-
-More detail in [Architecture](docs/ARCHITECTURE.md) and [Design](docs/DESIGN.md).
 
 ## Run it locally
 
@@ -82,13 +80,6 @@ On `localhost` the frontend talks to `http://localhost:3000` automatically. Spee
 ### Audit script
 
 `./audit.sh` checks the live deployment in 11 phases: latency from your location, Cloudflare location, backend cold start, CORS, caching, response consistency, security headers and TLS, protocol support (IPv6, HTTP/2, compression), load and rate limiting, error handling, and frontend pages. It sends real requests to production, including a load test against the rate limiter. `--skip-cold-start` skips the 5 minute cold-start phase.
-
-## Documentation
-
-- **[Architecture](docs/ARCHITECTURE.md)** - components, test flow and API reference
-- **[Design](docs/DESIGN.md)** - design decisions and rationale
-- **[Deployment](docs/DEPLOYMENT.md)** - deploying, configuration and cost control
-- **[Security](docs/SECURITY.md)** - security model
 
 ## License
 
