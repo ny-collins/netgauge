@@ -1,19 +1,35 @@
+'use strict';
+
+const crypto = require('crypto');
+const { STATUS_CODES } = require('http');
 const express = require('express');
 const cors = require('cors');
-const compression = require('compression');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const crypto = require('crypto');
 const pino = require('pino');
 const pinoHttp = require('pino-http');
-const client = require('prom-client');
 const config = require('./config');
+const pkg = require('./package.json');
 const { createTransferBudget } = require('./lib/transferBudget');
+const { clientKey } = require('./lib/clientKey');
+
+const MB = 1024 * 1024;
+
+// A NetGauge node implements "node protocol v1": GET|HEAD /api/ping,
+// GET /api/info, GET /api/download and POST /api/upload. /health is for the host.
+const PROTOCOL_VERSION = 1;
 
 const app = express();
+app.set('trust proxy', config.trustProxyHops);
+app.disable('x-powered-by');
 
-// Byte budgets for /api/download (see config.transferBudget). Handlers read
-// app.locals.transferBudget on every request so tests can swap it.
+const logger = pino({
+  level: config.logLevel,
+  transport: config.nodeEnv === 'development' ? { target: 'pino-pretty', options: { colorize: true } } : undefined,
+});
+
+// Download bytes are counted per client and across all clients (see config).
+// Handlers read app.locals.transferBudget on every request so tests can swap it.
 app.locals.transferBudget = createTransferBudget({
   perKeyBytes: config.transferBudget.perIpBytes,
   perKeyWindowMs: config.transferBudget.perIpWindowMs,
@@ -22,562 +38,279 @@ app.locals.transferBudget = createTransferBudget({
 });
 setInterval(() => app.locals.transferBudget.sweep(), 10 * 60 * 1000).unref();
 
-app.set('trust proxy', 1);
-
-const logger = pino({
-  level: config.logLevel,
-  transport: config.nodeEnv === 'development' ? {
-    target: 'pino-pretty',
-    options: { colorize: true }
-  } : undefined
-});
-
-// ========================================
-// Buffer Pre-generation
-// ========================================
-
-const RANDOM_BUFFER_SIZE = 1024 * 1024;
-const RANDOM_BUFFER = crypto.randomBytes(RANDOM_BUFFER_SIZE);
-logger.info({ bufferSize: RANDOM_BUFFER_SIZE }, 'Pre-generated random buffer for download tests');
-
-const httpLogger = pinoHttp({
-  logger,
-  customLogLevel: (req, res, _err) => {
-    if (res.statusCode >= 500) return 'error';
-    if (res.statusCode >= 400) return 'warn';
-    return 'info';
-  },
-  customSuccessMessage: (req, res) => {
-    return `${req.method} ${req.url} ${res.statusCode}`;
-  },
-  customErrorMessage: (req, res, err) => {
-    return `${req.method} ${req.url} ${res.statusCode} - ${err.message}`;
-  }
-});
-
-const register = new client.Registry();
-
-if (config.metrics.enabled) {
-  client.collectDefaultMetrics({ register });
-
-  const requestsTotal = new client.Counter({
-    name: 'http_requests_total',
-    help: 'Total number of HTTP requests',
-    labelNames: ['method', 'path', 'status'],
-    registers: [register]
-  });
-
-  const requestsInflight = new client.Gauge({
-    name: 'http_requests_inflight',
-    help: 'Number of HTTP requests currently being processed',
-    registers: [register]
-  });
-
-  const downloadBytesTotal = new client.Counter({
-    name: 'download_bytes_total',
-    help: 'Total bytes transferred in downloads',
-    registers: [register]
-  });
-
-  const uploadBytesTotal = new client.Counter({
-    name: 'upload_bytes_total',
-    help: 'Total bytes received in uploads',
-    registers: [register]
-  });
-
-  const requestDuration = new client.Histogram({
-    name: 'http_request_duration_seconds',
-    help: 'HTTP request duration in seconds',
-    labelNames: ['method', 'path', 'status'],
-    buckets: [0.01, 0.05, 0.1, 0.5, 1, 2, 5, 10],
-    registers: [register]
-  });
-
-  app.locals.metrics = {
-    requestsTotal,
-    requestsInflight,
-    downloadBytesTotal,
-    uploadBytesTotal,
-    requestDuration
-  };
-}
-
-// ========================================
-// Circuit Breaker
-// ========================================
-
-let inflightCount = 0;
-
-function trackInflight(req, res, next) {
-  if (config.metrics.enabled) {
-    app.locals.metrics.requestsInflight.inc();
-  }
-  inflightCount++;
-
-  const cleanup = () => {
-    if (config.metrics.enabled) {
-      app.locals.metrics.requestsInflight.dec();
-    }
-    inflightCount--;
-  };
-
-  res.on('finish', cleanup);
-  res.on('close', cleanup);
-  next();
-}
-
-function circuitBreaker(req, res, next) {
-  if (inflightCount >= config.maxInflightRequests) {
-    logger.warn({ inflightCount, maxAllowed: config.maxInflightRequests }, 'Circuit breaker triggered');
-    return res.status(503).json({
-      error: 'Service temporarily overloaded',
-      retryAfter: 30
-    });
-  }
-  next();
-}
-
-// ========================================
-// Security Headers
-// ========================================
-
-app.disable('x-powered-by');
-
-app.use(helmet({
-  contentSecurityPolicy: false,
-  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
-  crossOriginResourcePolicy: { policy: 'cross-origin' },
-  hsts: {
-    maxAge: 31536000,
-    includeSubDomains: true,
-    preload: true
-  },
-  referrerPolicy: {
-    policy: 'strict-origin-when-cross-origin'
-  },
-  xssFilter: false
-}));
-
-app.use((req, res, next) => {
-  res.setHeader('Content-Security-Policy',
-    'default-src \'none\'; ' +
-    'connect-src \'self\'; ' +
-    'base-uri \'none\'; ' +
-    'frame-ancestors \'none\'; ' +
-    'form-action \'none\';'
-  );
-  next();
-});
+// Every download sends a prefix of this one buffer (chunk sizes are at most 1 MB).
+const RANDOM_BUFFER = crypto.randomBytes(MB);
 
 // ========================================
 // Middleware
 // ========================================
 
-app.use(httpLogger);
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: { defaultSrc: ['\'none\''], frameAncestors: ['\'none\''], baseUri: ['\'none\''], formAction: ['\'none\''] },
+  },
+  hsts: { maxAge: 31536000, includeSubDomains: true },
+  referrerPolicy: { policy: 'no-referrer' },
+}));
 
-app.use(trackInflight);
+app.use(pinoHttp({
+  logger,
+  // /api/ping is called about a hundred times per test and /health by the host.
+  autoLogging: { ignore: (req) => req.url.startsWith('/api/ping') || req.url === '/health' },
+  customLogLevel: (req, res) => (res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
+  customSuccessMessage: (req, res) => `${req.method} ${req.url.split('?')[0]} ${res.statusCode}`,
+  customErrorMessage: (req, res, err) => `${req.method} ${req.url.split('?')[0]} ${res.statusCode} - ${err.message}`,
+  serializers: {
+    req: (req) => ({ method: req.method, url: req.url.split('?')[0], ip: req.ip }),
+    res: (res) => ({ status: res.statusCode }),
+  },
+}));
 
-app.use((req, res, next) => {
-  const start = Date.now();
-
-  const originalWriteHead = res.writeHead;
-  res.writeHead = function(...args) {
-    res.setHeader('X-Process-Time', `${Date.now() - start}ms`);
-    return originalWriteHead.apply(this, args);
-  };
-
-  res.on('finish', () => {
-    const duration = (Date.now() - start) / 1000;
-
-    if (config.metrics.enabled) {
-      const path = req.route?.path || req.path;
-      app.locals.metrics.requestsTotal.inc({
-        method: req.method,
-        path,
-        status: res.statusCode
-      });
-      app.locals.metrics.requestDuration.observe({
-        method: req.method,
-        path,
-        status: res.statusCode
-      }, duration);
+// CORS lets the browser read responses. It is not access control: requests
+// without an Origin header (curl, no-cors embeds) are served regardless. The
+// byte budgets are what bound the cost.
+app.use(cors({
+  origin: config.corsOrigins
+    ? (origin, callback) => {
+      if (!origin || config.corsOrigins.has(origin)) return callback(null, true);
+      const err = new Error('Origin not allowed');
+      err.status = 403;
+      err.expose = true;
+      return callback(err);
     }
-  });
+    : '*',
+  exposedHeaders: ['Retry-After'],
+  maxAge: 86400,
+}));
+
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
   next();
 });
 
-// ========================================
-// CORS Configuration
-// ========================================
-
-if (config.corsOrigin === '*') {
-  app.use(cors());
-} else {
-  const allowedOrigins = new Set(config.corsOrigin.split(',').map(o => o.trim()).filter(Boolean));
-  app.use(cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.has(origin)) return callback(null, true);
-
-      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
-      const err = new Error(msg);
-      err.status = 403;
-      return callback(err);
-    },
-    credentials: false,
-    exposedHeaders: ['Content-Length', 'Content-Type'],
-    maxAge: 86400
+if (config.rateLimit.enabled) {
+  // Only the light endpoints. Transfers are limited by the gate and the budgets.
+  app.use(['/api/ping', '/api/info'], rateLimit({
+    windowMs: config.rateLimit.windowMs,
+    limit: config.rateLimit.max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => clientKey(req.ip),
+    message: { error: 'Too many requests' },
   }));
 }
 
-app.use(compression({
-  filter: (req, res) => {
-    if (req.path.startsWith('/api/download')) return false;
-    return compression.filter(req, res);
-  }
-}));
-
-if (config.rateLimit.enabled) {
-  const standardLimiter = rateLimit({
-    windowMs: config.rateLimit.windowMs,
-    max: config.rateLimit.max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: (req) => req.ip
-  });
-  app.use(['/api/ping', '/api/ping-batch', '/api/info', '/api/test'], standardLimiter);
-}
-
-app.use((req, res, next) => {
-  if (req.path === '/api/upload') {
-    return next();
-  }
-  express.json()(req, res, next);
-});
-
 // ========================================
-// Metrics Endpoint
+// Concurrency gate for transfers
 // ========================================
 
-if (config.metrics.enabled) {
-  app.get('/metrics', async (req, res) => {
-    try {
-      res.set('Content-Type', register.contentType);
-      const metrics = await register.metrics();
-      res.end(metrics);
-    } catch (err) {
-      logger.error({ err }, 'Error generating metrics');
-      res.status(500).end();
-    }
+let inflight = 0;
+let shuttingDown = false;
+const perClient = new Map();
+app.locals.inflight = () => inflight;
+
+function transferGate(req, res, next) {
+  const key = clientKey(req.ip);
+  if (inflight >= config.maxInflightRequests) {
+    logger.warn({ inflight, max: config.maxInflightRequests }, 'Server busy');
+    res.set('Retry-After', '30');
+    return res.status(503).json({ error: 'Service temporarily overloaded', retryAfter: 30 });
+  }
+  const mine = perClient.get(key) || 0;
+  if (mine >= config.maxConcurrentPerIp) {
+    res.set('Retry-After', '5');
+    return res.status(429).json({ error: 'Too many concurrent transfers', retryAfter: 5 });
+  }
+
+  inflight++;
+  perClient.set(key, mine + 1);
+  let released = false;
+  // 'close' fires exactly once per response, whether it finished or the client left.
+  res.once('close', () => {
+    if (released) return;
+    released = true;
+    inflight--;
+    const left = (perClient.get(key) || 1) - 1;
+    if (left <= 0) perClient.delete(key); else perClient.set(key, left);
   });
+  next();
 }
 
 // ========================================
-// API Endpoints
+// Node protocol v1
 // ========================================
 
 app.get('/api/ping', (req, res) => {
-  const timestamp = Date.now();
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.setHeader('Connection', 'keep-alive');
-  res.json({
-    timestamp,
-    server: 'ok'
-  });
-});
-
-app.get('/api/download', circuitBreaker, (req, res) => {
-  const sizeParam = req.query.size;
-  if (sizeParam !== undefined && (isNaN(parseInt(sizeParam, 10)) || parseInt(sizeParam, 10) < 0)) {
-    return res.status(400).json({ error: 'Invalid size parameter. Must be a positive number.' });
-  }
-
-  const chunkParam = req.query.chunk;
-  if (chunkParam !== undefined && (isNaN(parseInt(chunkParam, 10)) || parseInt(chunkParam, 10) < 0)) {
-    return res.status(400).json({ error: 'Invalid chunk parameter. Must be a positive number.' });
-  }
-
-  const streamParam = req.query.stream === 'true';
-  let sizeInMB = parseInt(req.query.size, 10) || 5;
-  if (sizeInMB < 1) sizeInMB = 1;
-  if (sizeInMB > config.maxDownloadSizeMB) sizeInMB = config.maxDownloadSizeMB;
-  const sizeInBytes = sizeInMB * 1024 * 1024;
-  let chunkKB = parseInt(req.query.chunk, 10);
-  if (isNaN(chunkKB) || chunkKB < 16) chunkKB = 64;
-  if (chunkKB > 1024) chunkKB = 1024;
-  const chunkSize = chunkKB * 1024;
-
-  const budget = app.locals.transferBudget;
-  const budgetKey = req.ip;
-  const bytesNeeded = streamParam ? chunkSize : sizeInBytes;
-  const blockedBy = budget.blockedBy(budgetKey, bytesNeeded);
-  if (blockedBy) {
-    const retryAfter = budget.retryAfterSeconds(budgetKey, bytesNeeded);
-    logger.warn({ ip: budgetKey, scope: blockedBy, retryAfter }, 'Transfer budget exhausted');
-    res.setHeader('Retry-After', String(retryAfter));
-    return res.status(429).json({ error: 'Transfer budget exhausted', scope: blockedBy, retryAfter });
-  }
-  if (!streamParam) budget.consume(budgetKey, sizeInBytes);
-
-  res.setHeader('Content-Type', 'application/octet-stream');
-  if (!streamParam) {
-    res.setHeader('Content-Length', sizeInBytes);
-  }
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('Keep-Alive', 'timeout=5, max=100');
-
-  let sent = 0;
-  let clientDisconnected = false;
-  const streamDeadline = Date.now() + config.maxStreamSeconds * 1000;
-
-  req.on('close', () => {
-    clientDisconnected = true;
-  });
-
-  const sendChunk = () => {
-    if (clientDisconnected) {
-      return;
-    }
-
-    if (!streamParam && sent >= sizeInBytes) {
-      if (config.metrics.enabled) {
-        app.locals.metrics.downloadBytesTotal.inc(sizeInBytes);
-      }
-      res.end();
-      return;
-    }
-
-    const currentChunkSize = chunkSize;
-
-    if (streamParam) {
-      if (Date.now() >= streamDeadline || budget.remaining(budgetKey) < currentChunkSize) {
-        res.end();
-        return;
-      }
-      budget.consume(budgetKey, currentChunkSize);
-    }
-
-    const chunk = RANDOM_BUFFER.slice(0, currentChunkSize);
-
-    const canContinue = res.write(chunk);
-    sent += currentChunkSize;
-
-    if (canContinue) {
-      setImmediate(sendChunk);
-    } else {
-      res.once('drain', sendChunk);
-    }
-  };
-
-  sendChunk();
-});
-
-app.post('/api/upload', circuitBreaker, (req, res) => {
-  const startTime = performance.now();
-  let receivedBytes = 0;
-  let firstByteTime = null;
-  const byteLimit = config.maxUploadSizeMB * 1024 * 1024;
-  let aborted = false;
-  let clientDisconnected = false;
-
-  req.on('close', () => {
-    clientDisconnected = true;
-    if (!aborted && !res.headersSent) {
-      logger.debug({ receivedBytes, byteLimit }, 'Client disconnected during upload');
-    }
-  });
-
-  req.on('data', (chunk) => {
-    if (aborted || clientDisconnected) return;
-
-    if (firstByteTime === null && chunk.length > 0) {
-      firstByteTime = performance.now();
-    }
-
-    receivedBytes += chunk.length;
-    if (receivedBytes > byteLimit) {
-      aborted = true;
-      logger.warn({ receivedBytes, byteLimit }, 'Upload size exceeded limit');
-      res.status(413).json({ error: 'Upload too large', limitBytes: byteLimit });
-      req.destroy(); // Destroy after sending response
-      return;
-    }
-  });
-
-  req.on('end', () => {
-    if (aborted || clientDisconnected) return;
-    const endTime = performance.now();
-    const duration = (endTime - startTime) / 1000;
-    const effectiveDuration = firstByteTime ? (endTime - firstByteTime) / 1000 : duration;
-    const speedMbps = (receivedBytes * 8) / (effectiveDuration * 1000000);
-
-    if (config.metrics.enabled) {
-      app.locals.metrics.uploadBytesTotal.inc(receivedBytes);
-    }
-
-    res.json({
-      success: true,
-      receivedBytes,
-      durationMs: endTime - startTime,
-      effectiveDurationMs: firstByteTime ? endTime - firstByteTime : endTime - startTime,
-      speedMbps: Math.round(speedMbps * 100) / 100,
-      timestamp: Date.now()
-    });
-  });
-
-  req.on('error', (err) => {
-    if (aborted || clientDisconnected) return;
-    logger.error({ err, receivedBytes }, 'Upload error');
-    if (!res.headersSent) {
-      res.status(500).json({ error: 'Upload failed' });
-    }
-  });
-});
-
-app.post('/api/ping-batch', (req, res) => {
-  let { count = 10 } = req.body || {};
-  const countNum = parseInt(count, 10);
-
-  if (isNaN(countNum) || countNum < 0) {
-    return res.status(400).json({ error: 'Invalid count parameter. Must be a positive number.' });
-  }
-
-  count = countNum;
-  if (count < 1) count = 1;
-  if (count > 100) count = 100;
-  const measurements = [];
-  for (let i = 0; i < count; i++) {
-    measurements.push({ id: i, timestamp: Date.now(), nonce: crypto.randomBytes(8).toString('hex') });
-  }
-  res.json({ measurements, serverTime: Date.now(), count });
+  res.json({ timestamp: Date.now() });
 });
 
 app.get('/api/info', (req, res) => {
   res.json({
-    name: 'NetGauge Speed Test Server',
+    protocol: PROTOCOL_VERSION,
+    name: config.serverName,
     location: config.serverLocation,
+    version: pkg.version,
     maxDownloadSize: config.maxDownloadSizeMB,
     maxUploadSize: config.maxUploadSizeMB,
-    version: '1.69.1',
-    rateLimit: config.rateLimit.enabled ? { windowMs: config.rateLimit.windowMs, max: config.rateLimit.max } : null
+    maxStreamSeconds: config.maxStreamSeconds,
   });
 });
 
+// Whole number from a query value: undefined if absent, NaN if malformed.
+function wholeNumber(value) {
+  if (value === undefined) return undefined;
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+}
+
+// size=<MB>           a download of exactly that many megabytes
+// stream=true         no fixed size; runs until the time cap or the budget ends it
+// chunk=<KB>          write size, 16 to 1024 (default 64)
+app.get('/api/download', transferGate, (req, res) => {
+  const size = wholeNumber(req.query.size);
+  if (Number.isNaN(size) || size === 0) {
+    return res.status(400).json({ error: 'Invalid size parameter. Must be a whole number of megabytes, at least 1.' });
+  }
+  const chunk = wholeNumber(req.query.chunk);
+  if (Number.isNaN(chunk)) {
+    return res.status(400).json({ error: 'Invalid chunk parameter. Must be a whole number of kilobytes.' });
+  }
+
+  const stream = req.query.stream === 'true';
+  const totalBytes = stream ? Infinity : Math.min(size || 5, config.maxDownloadSizeMB) * MB;
+  const chunkSize = Math.min(Math.max(chunk === undefined ? 64 : chunk, 16), 1024) * 1024;
+
+  const budget = app.locals.transferBudget;
+  const key = clientKey(req.ip);
+  const firstNeed = Math.min(chunkSize, totalBytes);
+  const blockedBy = budget.blockedBy(key, stream ? firstNeed : totalBytes);
+  if (blockedBy) {
+    const retryAfter = budget.retryAfterSeconds(key, stream ? firstNeed : totalBytes);
+    logger.warn({ ip: key, scope: blockedBy, retryAfter }, 'Transfer budget exhausted');
+    res.set('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: 'Transfer budget exhausted', scope: blockedBy, retryAfter });
+  }
+
+  res.set({
+    'Content-Type': 'application/octet-stream',
+    // no-transform: an intermediary must not compress the body, or the speed would be wrong.
+    'Cache-Control': 'no-store, no-transform',
+  });
+  if (!stream) res.set('Content-Length', String(totalBytes));
+
+  const deadline = Date.now() + config.maxStreamSeconds * 1000;
+  let sent = 0;
+  let closed = false;
+  res.once('close', () => { closed = true; });
+
+  // A stream can end cleanly early. A sized response promised a Content-Length,
+  // so ending it early would look like a complete (and corrupt) download: cut the connection instead.
+  const stopEarly = () => (stream ? res.end() : res.destroy());
+
+  const pump = () => {
+    if (closed) return;
+    const remaining = totalBytes - sent;
+    if (remaining <= 0) return res.end();
+    if (shuttingDown || Date.now() >= deadline) return stopEarly();
+
+    const n = Math.min(chunkSize, remaining);
+    if (budget.remaining(key) < n) return stopEarly();
+    budget.consume(key, n);
+    sent += n;
+
+    if (res.write(RANDOM_BUFFER.subarray(0, n))) setImmediate(pump);
+    else res.once('drain', pump);
+  };
+  pump();
+});
+
+app.post('/api/upload', transferGate, (req, res) => {
+  const limit = config.maxUploadSizeMB * MB;
+  const startedAt = performance.now();
+  let received = 0;
+  let rejected = false;
+
+  const rejectTooLarge = () => {
+    if (rejected) return;
+    rejected = true;
+    logger.warn({ received, limit }, 'Upload size exceeded limit');
+    res.set('Connection', 'close').status(413).json({ error: 'Upload too large', limitBytes: limit });
+    res.once('finish', () => req.destroy()); // only after the response has been written
+  };
+
+  const declared = Number(req.headers['content-length']);
+  if (Number.isFinite(declared) && declared > limit) return rejectTooLarge();
+
+  req.on('data', (chunk) => {
+    if (rejected) return;
+    received += chunk.length;
+    if (received > limit) rejectTooLarge();
+  });
+  req.on('end', () => {
+    if (rejected) return;
+    res.json({ success: true, receivedBytes: received, durationMs: Math.round(performance.now() - startedAt) });
+  });
+  req.on('error', (err) => logger.debug({ err, received }, 'Upload interrupted'));
+});
+
 // ========================================
-// Utility Endpoints
+// Host endpoints
 // ========================================
 
 app.get('/health', (req, res) => {
-  res.json({
-    status: 'healthy',
-    timestamp: Date.now(),
-    uptime: process.uptime(),
-    ip: req.ip
-  });
+  res.set('Cache-Control', 'no-store');
+  res.json({ status: 'healthy', uptime: process.uptime(), ip: req.ip });
 });
 
 app.get('/', (req, res) => {
-  res.json({
-    name: 'NetGauge API',
-    status: 'operational',
-    endpoints: {
-      info: '/api/info',
-      health: '/health',
-      metrics: config.metrics.enabled ? '/metrics' : null
-    }
-  });
-});
-
-app.get('/api/diagnostics', (req, res) => {
-  const memUsage = process.memoryUsage();
-  res.json({
-    status: 'ok',
-    timestamp: Date.now(),
-    uptime: process.uptime(),
-    serverLocation: config.serverLocation,
-    connection: {
-      inflightRequests: inflightCount,
-      maxInflight: config.maxInflightRequests,
-      utilizationPercent: Math.round((inflightCount / config.maxInflightRequests) * 100)
-    },
-    memory: {
-      heapUsedMB: Math.round(memUsage.heapUsed / 1024 / 1024),
-      heapTotalMB: Math.round(memUsage.heapTotal / 1024 / 1024),
-      rssMB: Math.round(memUsage.rss / 1024 / 1024),
-      utilizationPercent: Math.round((memUsage.heapUsed / memUsage.heapTotal) * 100)
-    },
-    config: {
-      maxDownloadSizeMB: config.maxDownloadSizeMB,
-      maxUploadSizeMB: config.maxUploadSizeMB,
-      rateLimitEnabled: config.rateLimit.enabled,
-      metricsEnabled: config.metrics.enabled
-    },
-    nodeVersion: process.version
-  });
-});
-
-app.get('/api/test', (req, res) => {
-  res.json({
-    message: 'Connection successful',
-    clientIp: req.ip,
-    timestamp: Date.now()
-  });
+  res.json({ name: config.serverName, status: 'operational', protocol: PROTOCOL_VERSION, endpoints: { info: '/api/info', health: '/health' } });
 });
 
 // ========================================
-// Error Handlers
+// Errors
 // ========================================
-
-app.use((err, req, res, _next) => {
-  logger.error({ err, path: req.path, method: req.method }, 'Unhandled error');
-
-  if (config.corsOrigin === '*') {
-    res.header('Access-Control-Allow-Origin', '*');
-  } else {
-    const allowedOrigins = new Set(config.corsOrigin.split(',').map(o => o.trim()).filter(Boolean));
-    if (req.headers.origin && allowedOrigins.has(req.headers.origin)) {
-      res.header('Access-Control-Allow-Origin', req.headers.origin);
-    }
-  }
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type');
-
-  res.status(err.status || 500).json({
-    error: 'Internal server error',
-    message: config.nodeEnv === 'development' ? err.message : undefined,
-    stack: config.nodeEnv === 'development' ? err.stack : undefined
-  });
-});
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
 });
 
-// ========================================
-// Server Startup
-// ========================================
-
-let server;
-if (require.main === module) {
-  server = app.listen(config.port, () => {
-    console.log(`Speed test server running on port ${config.port}`);
-    console.log(`Environment: ${config.nodeEnv}`);
-    console.log(`Server location: ${config.serverLocation}`);
-    console.log(`CORS Origin(s): ${config.corsOrigin}`);
-    console.log(`Max download size: ${config.maxDownloadSizeMB}MB`);
-  });
-}
-
-process.on('SIGTERM', () => {
-  if (!server) return process.exit(0);
-  console.log('SIGTERM received, closing server...');
-  server.close(() => {
-    console.log('Server closed');
-    process.exit(0);
-  });
+app.use((err, req, res, _next) => {
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) {
+    logger.error({ err, path: req.path, method: req.method }, 'Unhandled error');
+  } else {
+    logger.warn({ path: req.path, method: req.method, status, reason: err.message }, 'Request rejected');
+  }
+  if (res.headersSent) return res.destroy();
+  const message = status >= 500 ? 'Internal server error' : (err.expose ? err.message : STATUS_CODES[status]);
+  return res.status(status).json({ error: message });
 });
 
-module.exports = { app };
+// ========================================
+// Startup
+// ========================================
+
+function start(port = config.port) {
+  const server = app.listen(port, () => {
+    logger.info({ port, env: config.nodeEnv, location: config.serverLocation, version: pkg.version }, 'NetGauge node listening');
+  });
+  // Longer than the idle timeout of typical proxies, so a proxy never reuses a connection Node has just closed.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+  return server;
+}
+
+if (require.main === module) {
+  const server = start();
+  const shutdown = (signal) => {
+    logger.info({ signal }, 'Shutting down');
+    shuttingDown = true; // running downloads end at their next chunk
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+    setTimeout(() => { server.closeAllConnections(); process.exit(1); }, 10000).unref();
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+}
+
+module.exports = { app, start };

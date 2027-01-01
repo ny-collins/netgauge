@@ -47,7 +47,7 @@ Browser ──► Cloudflare Pages (static frontend, frontend/public)
 ```
 
 - **Frontend:** static HTML, CSS and JavaScript (ES modules), with the heavy work in Web Workers. There is no framework. Icons use the `lucide` library, vendored in `frontend/public/js/vendor` and served from the same origin. It is installable as a PWA.
-- **Backend:** Express 5 on Node 22 or newer. Random data comes from a pre-generated 1 MB buffer. Protections: helmet headers, CORS allow-list, request rate limiting on the light endpoints, a circuit breaker on concurrent requests, byte budgets on downloads, size caps, and structured logs with Prometheus metrics.
+- **Backend:** Express 5 on Node 22 or newer. Random data comes from a pre-generated 1 MB buffer. Protections: helmet headers, CORS allow-list, request rate limiting on the light endpoints, a limit on concurrent transfers, byte budgets on downloads, size caps, and structured logs.
 - **Frontend server:** `frontend/server.js` is a small Express static server with the same security headers, used for local development. In production, Cloudflare Pages serves the files and `frontend/public/_headers` sets the headers.
 
 ## Run it locally

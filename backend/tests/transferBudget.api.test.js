@@ -62,6 +62,7 @@ describe('download transfer budget', () => {
     const started = Date.now();
     const res = await request(app)
       .get('/api/download?stream=true&chunk=16')
+      .maxResponseSize(Number.MAX_SAFE_INTEGER)
       .buffer(true)
       .parse(countBytes);
     expect(res.status).toBe(200);
