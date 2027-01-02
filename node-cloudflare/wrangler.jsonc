@@ -1,0 +1,19 @@
+{
+  // A NetGauge node that runs on Cloudflare's edge. Deploy from this folder:
+  //   npx wrangler deploy
+  // The URL is printed at the end: https://netgauge-near.\<your-subdomain\>.workers.dev
+  "name": "netgauge-near",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+
+  "vars": {
+    "SERVER_NAME": "NetGauge Near Node (Cloudflare)",
+    // "*" or a comma-separated list of exact origins (no trailing slash), for example
+    // "https://netgauge.pages.dev". This controls what browsers let a page read;
+    // it does not stop other clients from making requests.
+    "ALLOWED_ORIGINS": "*",
+    "MAX_DOWNLOAD_SIZE_MB": "50",
+    "MAX_UPLOAD_SIZE_MB": "20",
+    "MAX_STREAM_SECONDS": "30"
+  }
+}
