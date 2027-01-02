@@ -1,6 +1,7 @@
 
 import { DOM } from './dom.js';
 import { CONFIG } from './config.js';
+import { DEFAULT_SETTINGS, applySettings, clearSettings, readSettings, settingsFromConfig, writeSettings } from './settings.js';
 import { STATE } from './state.js';
 import { showStatus, announceToScreenReader } from './ui.js';
 
@@ -197,20 +198,31 @@ function updateSettingValue(id, value) {
     if (displayElement) displayElement.textContent = value;
 }
 
+// localStorage can throw when storage is blocked; the settings functions accept null.
+function getStorage() {
+    try { return window.localStorage; } catch (_error) { return null; }
+}
+
+function showSettingsInControls() {
+    const settings = settingsFromConfig(CONFIG);
+    if (DOM.downloadThreads) {
+        DOM.downloadThreads.value = settings.threads;
+        updateSettingValue('downloadThreads', settings.threads);
+    }
+    if (DOM.maxDuration) {
+        DOM.maxDuration.value = settings.maxDuration;
+        updateSettingValue('maxDuration', settings.maxDuration + 's');
+    }
+}
+
 async function saveSettings() {
     if (!DOM.downloadThreads || !DOM.maxDuration) return;
 
-    const threads = parseInt(DOM.downloadThreads.value);
-    const maxDur = parseFloat(DOM.maxDuration.value);
-
-    CONFIG.threads.download = threads;
-    CONFIG.threads.upload = threads;
-    CONFIG.duration.download.max = maxDur;
-    CONFIG.duration.download.default = maxDur;
-    CONFIG.duration.upload.max = Math.max(3, maxDur - 2);
-    CONFIG.duration.upload.default = CONFIG.duration.upload.max;
-
-    localStorage.setItem('config', JSON.stringify(CONFIG));
+    const settings = applySettings(CONFIG, {
+        threads: DOM.downloadThreads.value,
+        maxDuration: DOM.maxDuration.value
+    });
+    writeSettings(getStorage(), settings);
 
     if (typeof window.updateConfigSummary === 'function') {
         window.updateConfigSummary();
@@ -221,45 +233,22 @@ async function saveSettings() {
 }
 
 function resetSettings() {
-    CONFIG.threads.download = 4;
-    CONFIG.threads.upload = 4;
-    CONFIG.duration.download.max = 10;
-    CONFIG.duration.download.default = 10;
-    CONFIG.duration.upload.max = 10;
-    CONFIG.duration.upload.default = 10;
+    applySettings(CONFIG, DEFAULT_SETTINGS);
+    showSettingsInControls();
+    clearSettings(getStorage());
 
-    if (DOM.downloadThreads) DOM.downloadThreads.value = CONFIG.threads.download;
-    if (DOM.maxDuration) DOM.maxDuration.value = CONFIG.duration.download.max;
+    if (typeof window.updateConfigSummary === 'function') {
+        window.updateConfigSummary();
+    }
 
-    updateSettingValue('downloadThreads', CONFIG.threads.download);
-    updateSettingValue('maxDuration', CONFIG.duration.download.max + 's');
-
-    localStorage.removeItem('config');
     showStatus('Settings reset to defaults', 'info');
     announceToScreenReader('Settings reset to defaults');
 }
 
 export function loadConfiguration() {
-    try {
-        const saved = localStorage.getItem('config');
-        if (saved) {
-            const savedConfig = JSON.parse(saved);
-            Object.assign(CONFIG, savedConfig);
-        }
-
-        if (DOM.downloadThreads) {
-            DOM.downloadThreads.value = CONFIG.threads.download;
-            updateSettingValue('downloadThreads', CONFIG.threads.download);
-        }
-        if (DOM.maxDuration) {
-            DOM.maxDuration.value = CONFIG.duration.download.max;
-            updateSettingValue('maxDuration', CONFIG.duration.download.max + 's');
-        }
-    } catch (error) {
-        console.error('[Config] Failed to load configuration:', error);
-    }
+    applySettings(CONFIG, readSettings(getStorage()));
+    showSettingsInControls();
 }
-
 
 export function initializeTheme() {
     const savedTheme = localStorage.getItem('theme') || 'light';

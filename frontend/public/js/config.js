@@ -2,9 +2,9 @@
 // CONFIGURATION
 // ========================================
 
-function getOptimalUpdateInterval() {
-    const hardwareConcurrency = navigator.hardwareConcurrency || 4;
-    const deviceMemory = navigator.deviceMemory || 4;
+export function getOptimalUpdateInterval(device = navigator) {
+    const hardwareConcurrency = device.hardwareConcurrency || 4;
+    const deviceMemory = device.deviceMemory || 4;
 
     if (hardwareConcurrency <= 2 || deviceMemory <= 2) {
         return 200;

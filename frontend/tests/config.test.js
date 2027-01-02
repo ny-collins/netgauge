@@ -31,7 +31,7 @@ describe('CONFIG', () => {
     });
 
     test('has correct performance configuration', () => {
-        expect(CONFIG.updateInterval).toBe(100);
+        expect([50, 100, 200]).toContain(CONFIG.updateInterval); // depends on the device; see update-interval.test.js
         expect(CONFIG.rafThrottle).toBe(16);
     });
 

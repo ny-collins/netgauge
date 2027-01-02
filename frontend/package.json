@@ -1,6 +1,6 @@
 {
   "name": "netgauge-frontend",
-  "version": "1.69.1",
+  "version": "1.70.0",
   "description": "Frontend static file server with PWA support",
   "type": "module",
   "scripts": {

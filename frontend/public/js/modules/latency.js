@@ -2,6 +2,7 @@
 import { CONFIG } from '../config.js';
 import { STATE } from '../state.js';
 import { sleep } from '../utils.js';
+import { removeOutliers, calculateMedian, calculateJitter, calculateJitterStats, calculateLatencyConfidence } from './latency-stats.js';
 import {
     setProgress,
     updatePhaseUI,
@@ -42,10 +43,12 @@ export async function measureLatency() {
             if (STATE.cancelling || abortController.signal.aborted) break;
 
             const start = performance.now();
-            await fetch(`${CONFIG.apiBase}/api/ping?t=${Date.now()}`, {
+            const response = await fetch(`${CONFIG.apiBase}/api/ping?t=${Date.now()}`, {
                 signal: abortController.signal,
                 cache: 'no-store'
             });
+            // A 429 or a 502 comes back quickly. Counting it would report a fast, healthy connection.
+            if (!response.ok) throw new Error(`Status ${response.status}`);
             const duration = performance.now() - start;
 
             samples.push(duration);
@@ -121,91 +124,4 @@ export async function measureLatency() {
     } finally {
         cleanup();
     }
-}
-
-function calculateJitter(samples) {
-    if (samples.length < 2) return 0;
-
-    let sumDifferences = 0;
-    for (let i = 1; i < samples.length; i++) {
-        sumDifferences += Math.abs(samples[i] - samples[i - 1]);
-    }
-    
-    return sumDifferences / (samples.length - 1);
-}
-
-function removeOutliers(samples) {
-    if (samples.length < 5) return samples; // Need minimum samples for statistical validity
-    
-    const median = calculateMedian(samples);
-    const mad = calculateMAD(samples, median);
-    
-    const threshold = 3.5;
-    
-    return samples.filter(sample => {
-        const modifiedZScore = Math.abs(0.6745 * (sample - median) / mad);
-        return modifiedZScore <= threshold;
-    });
-}
-
-function calculateMedian(arr) {
-    const sorted = [...arr].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-}
-
-function calculateMAD(samples, median) {
-    const deviations = samples.map(sample => Math.abs(sample - median));
-    return calculateMedian(deviations);
-}
-
-function calculateJitterStats(samples) {
-    if (samples.length < 2) return { consistency: 100 };
-    
-    const differences = [];
-    for (let i = 1; i < samples.length; i++) {
-        differences.push(Math.abs(samples[i] - samples[i - 1]));
-    }
-    
-    const avgJitter = differences.reduce((a, b) => a + b, 0) / differences.length;
-    const maxJitter = Math.max(...differences);
-    
-    const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
-    const variance = samples.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / samples.length;
-    const stdDev = Math.sqrt(variance);
-    const coefficientOfVariation = (stdDev / mean) * 100;
-    const consistency = Math.max(0, Math.min(100, 100 - coefficientOfVariation));
-    
-    return {
-        avgJitter,
-        maxJitter,
-        consistency: Math.round(consistency)
-    };
-}
-function calculateLatencyConfidence(sampleCount, originalSampleCount, jitter, average) {
-    let score = 100;
-    
-    if (sampleCount < 20) {
-        score -= 25;
-    } else if (sampleCount < 30) {
-        score -= 10;
-    }
-    
-    const outlierRatio = (originalSampleCount - sampleCount) / originalSampleCount;
-    if (outlierRatio > 0.3) {
-        score -= 20; // More than 30% outliers
-    } else if (outlierRatio > 0.15) {
-        score -= 10;
-    }
-    
-    const jitterRatio = jitter / average;
-    if (jitterRatio > 0.5) {
-        score -= 25; // High jitter
-    } else if (jitterRatio > 0.3) {
-        score -= 15;
-    } else if (jitterRatio > 0.15) {
-        score -= 8;
-    }
-    
-    return Math.max(0, Math.min(100, Math.round(score)));
 }

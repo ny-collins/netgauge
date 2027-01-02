@@ -2,14 +2,14 @@
 // SERVICE WORKER - NetGauge PWA
 // ========================================
 
-const CACHE_NAME = 'netgauge-v1.69.1';
+const CACHE_NAME = 'netgauge-v1.70.0';
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
     '/learn.html',
     '/404.html',
-    '/main.js?v=1.69.1',
-    '/main.css?v=1.69.1',
+    '/main.js?v=1.70.0',
+    '/main.css?v=1.70.0',
     '/favicon.svg',
     '/favicon-192x192.png',
     '/favicon-512x512.png',

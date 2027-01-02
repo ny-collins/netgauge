@@ -17,6 +17,7 @@ export const STATE = {
     },
     abortControllers: [],
     serverInfo: null,
+    activeConfig: null, // configuration of the running test (adaptive.js); null between tests
     history: [],
     rafId: null,
     performance: {

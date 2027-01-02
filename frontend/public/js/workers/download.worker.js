@@ -86,25 +86,55 @@ function checkAllEnded() {
     abortController.abort();
 }
 
+// A thread that cannot recover is recorded as failed. The test goes on with the other
+// threads and reports the failure as a warning; it only stops with an error when most of
+// the threads have failed and the result would mean nothing.
+function recordThreadFailure(threadId, error) {
+    failedThreads.add(threadId);
+
+    if (failedThreads.size * 2 > totalThreadCount && !settled) {
+        console.error(`[Download Worker] Too many threads failed (${failedThreads.size}/${totalThreadCount}), aborting test`);
+        settled = true;
+        isRunning = false;
+        self.postMessage({
+            type: MESSAGE_TYPES.DOWNLOAD_ERROR,
+            error: error.message,
+            failedThreads: failedThreads.size,
+            totalThreads: totalThreadCount
+        });
+        abortController.abort();
+        return;
+    }
+
+    checkAllEnded();
+}
+
 async function downloadThread(threadId, byteCounter) {
+    const maxRetries = config.maxRetries ?? 2;
+    const timeoutMs = config.connectionTimeout || 10000;
     let retryCount = 0;
-    const maxRetries = config.maxRetries || 2;
-    
-    while (retryCount <= maxRetries) {
+
+    while (isRunning && !abortController.signal.aborted) {
+        // Each attempt has its own controller. Its connection timeout ends this attempt only;
+        // it must not abort the other threads, which share the test-wide controller.
+        const attempt = new AbortController();
+        const endAttempt = () => attempt.abort();
+        abortController.signal.addEventListener('abort', endAttempt, { once: true });
+        let timeoutId = setTimeout(endAttempt, timeoutMs);
+
         try {
             const url = `${config.apiBase}/api/download?stream=true&chunk=${config.chunkSize}&t=${Date.now()}`;
-            
-            const timeoutMs = config.connectionTimeout || 10000;
-            const timeoutId = setTimeout(() => abortController.abort(), timeoutMs);
-            
+
             const response = await fetch(url, {
-                signal: abortController.signal,
+                signal: attempt.signal,
                 cache: 'no-store',
                 keepalive: true,
                 priority: 'high'
             });
-            
+
+            // The timeout covers the time to the response headers, not the stream.
             clearTimeout(timeoutId);
+            timeoutId = null;
 
             if (response.status === 429) {
                 // Data budget used up: retrying cannot help and is not a thread failure.
@@ -129,48 +159,31 @@ async function downloadThread(threadId, byteCounter) {
                 byteCounter.bytes += value.length;
             }
 
-            try { await reader.cancel(); } catch (e) { /* Ignore cancel errors */ }
+            try { await reader.cancel(); } catch (_error) { /* ignore cancel errors */ }
 
             if (serverEnded) {
                 endedThreads.add(threadId);
                 checkAllEnded();
             }
-            
-            break;
+            return;
 
         } catch (error) {
-            if (error.name === 'AbortError' || abortController.signal.aborted) {
-                break;
-            }
-            
+            // The test itself is over: not a failure.
+            if (abortController.signal.aborted || !isRunning) return;
+
+            // Anything else, including this attempt's own timeout, is a failure of this thread.
             retryCount++;
-            if (retryCount <= maxRetries) {
-                console.warn(`[Download Worker] Thread ${threadId} error, retrying (${retryCount}/${maxRetries}):`, error.message);
-                await new Promise(resolve => setTimeout(resolve, config.retryDelay || 1000));
-            } else {
+            if (retryCount > maxRetries) {
                 console.error(`[Download Worker] Thread ${threadId} failed after ${maxRetries} retries:`, error);
-                failedThreads.add(threadId);
-                checkAllEnded();
-                
-                // Check if majority of threads have failed
-                const failureRate = failedThreads.size / totalThreadCount;
-                if (failureRate > 0.5) {
-                    console.error(`[Download Worker] Too many threads failed (${failedThreads.size}/${totalThreadCount}), aborting test`);
-                    isRunning = false;
-                    if (abortController) {
-                        abortController.abort();
-                    }
-                }
-                
-                self.postMessage({
-                    type: MESSAGE_TYPES.DOWNLOAD_ERROR,
-                    threadId,
-                    error: error.message,
-                    failedThreads: failedThreads.size,
-                    totalThreads: totalThreadCount
-                });
-                break;
+                recordThreadFailure(threadId, error);
+                return;
             }
+            console.warn(`[Download Worker] Thread ${threadId} error, retrying (${retryCount}/${maxRetries}):`, error.message);
+            await new Promise(resolve => setTimeout(resolve, config.retryDelay || 1000));
+
+        } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+            abortController.signal.removeEventListener('abort', endAttempt);
         }
     }
 }

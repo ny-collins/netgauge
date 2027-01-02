@@ -21,6 +21,7 @@ let lastIntervalSpeed = 0;
 let warmupPeriodEnd = 0; // When warm-up period ends
 let failedThreads = new Set(); // Track which threads have failed
 let totalThreadCount = 0; // Track total threads for failure rate calculation
+let settled = false; // true once the "too many threads failed" error has been reported
 
 let config = {};
 
@@ -65,85 +66,103 @@ function createUploadBlob() {
     return new Blob(chunks, { type: 'application/octet-stream' });
 }
 
+// A thread that cannot recover is recorded as failed. The test goes on with the other
+// threads and reports the failure as a warning; it only stops with an error when most of
+// the threads have failed and the result would mean nothing.
+function recordThreadFailure(threadId, error) {
+    failedThreads.add(threadId);
+
+    if (failedThreads.size * 2 > totalThreadCount && !settled) {
+        console.error(`[Upload Worker] Too many threads failed (${failedThreads.size}/${totalThreadCount}), aborting test`);
+        settled = true;
+        isRunning = false;
+        self.postMessage({
+            type: MESSAGE_TYPES.UPLOAD_ERROR,
+            error: error.message,
+            failedThreads: failedThreads.size,
+            totalThreads: totalThreadCount
+        });
+        abortController.abort();
+    }
+}
+
+// Sends the blob once. The timeout is a stall timeout: it restarts whenever bytes move, so a slow
+// link is not cut off while it is still making progress. Resolves with the bytes sent.
+function sendBlob(byteCounter, alreadySent, stallMs) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        let finished = false;
+        let sent = 0;
+        let stallTimer = null;
+
+        const finish = (error) => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(stallTimer);
+            abortController.signal.removeEventListener('abort', onAbort);
+            if (error) reject(error); else resolve(sent);
+        };
+
+        const armStallTimer = () => {
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(() => {
+                if (finished) return;
+                finish(new Error(`Upload stalled (no progress for ${stallMs / 1000}s)`));
+                xhr.abort();
+            }, stallMs);
+        };
+
+        const onAbort = () => {
+            xhr.abort();
+            finish(new Error('Aborted'));
+        };
+        abortController.signal.addEventListener('abort', onAbort, { once: true });
+
+        xhr.upload.onprogress = (event) => {
+            if (!event.lengthComputable) return;
+            sent = event.loaded;
+            byteCounter.bytes = alreadySent + event.loaded;
+            armStallTimer();
+        };
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) finish();
+            else finish(new Error(`HTTP ${xhr.status}: ${xhr.statusText}`));
+        };
+        xhr.onerror = () => finish(new Error('Network error'));
+        xhr.onabort = () => finish(new Error('Aborted'));
+
+        xhr.open('POST', `${config.apiBase}/api/upload?t=${Date.now()}`, true);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        armStallTimer();
+        xhr.send(uploadBlob);
+    });
+}
+
 async function uploadThread(threadId, byteCounter) {
-    let previousBytes = 0; // Track bytes from completed requests
+    const maxRetries = config.maxRetries ?? 2;
+    const stallMs = config.connectionTimeout || 10000;
+    let retryCount = 0;
+    let completedBytes = 0; // bytes of finished or failed requests: they were sent either way
 
-    try {
-        while (isRunning && !abortController.signal.aborted) {
-            await new Promise((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-                let finished = false;
-                let lastLoaded = 0; // Track loaded bytes for this specific request
+    while (isRunning && !abortController.signal.aborted) {
+        try {
+            const sent = await sendBlob(byteCounter, completedBytes, stallMs);
+            completedBytes += sent;
+            retryCount = 0;
+        } catch (error) {
+            // Bytes sent before a failure still count; without this the counter would drop back.
+            completedBytes = byteCounter.bytes;
 
-                const timeoutId = setTimeout(() => {
-                    if (!finished) {
-                        xhr.abort();
-                        reject(new Error('Upload timeout (10s)'));
-                    }
-                }, 10000);
+            if (abortController.signal.aborted || !isRunning) return;
 
-                const finish = (error = null) => {
-                    if (finished) return;
-                    finished = true;
-                    clearTimeout(timeoutId);
-                    if (error) {
-                        reject(error);
-                    } else {
-                        previousBytes += lastLoaded;
-                        resolve();
-                    }
-                };
-
-                xhr.upload.onprogress = (event) => {
-                    if (event.lengthComputable) {
-                        lastLoaded = event.loaded;
-                        byteCounter.bytes = previousBytes + event.loaded;
-                    }
-                };
-
-                xhr.onload = () => {
-                    if (xhr.status >= 200 && xhr.status < 300) {
-                        finish();
-                    } else {
-                        finish(new Error(`HTTP ${xhr.status}: ${xhr.statusText}`));
-                    }
-                };
-
-                xhr.onerror = () => finish(new Error('Network error'));
-                xhr.onabort = () => finish(new Error('Aborted'));
-
-                xhr.open('POST', `${config.apiBase}/api/upload?t=${Date.now()}`, true);
-                xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-                xhr.send(uploadBlob);
-            });
-
-            if (!isRunning || abortController.signal.aborted) {
-                break;
+            retryCount++;
+            if (retryCount > maxRetries) {
+                console.error(`[Upload Worker] Thread ${threadId} failed after ${maxRetries} retries:`, error);
+                recordThreadFailure(threadId, error);
+                return;
             }
-        }
-
-    } catch (error) {
-        if (error.name !== 'AbortError' && error.message !== 'Aborted') {
-            console.error(`[Upload Worker] Thread ${threadId} error:`, error);
-            failedThreads.add(threadId);
-            
-            // Check if majority of threads have failed
-            const failureRate = failedThreads.size / totalThreadCount;
-            if (failureRate > 0.5) {
-                console.error(`[Upload Worker] Too many threads failed (${failedThreads.size}/${totalThreadCount}), aborting test`);
-                isRunning = false;
-                if (abortController) {
-                    abortController.abort();
-                }
-            }
-            
-            self.postMessage({
-                type: MESSAGE_TYPES.UPLOAD_ERROR,
-                threadId,
-                error: error.message,
-                failedThreads: failedThreads.size,
-                totalThreads: totalThreadCount
-            });
+            console.warn(`[Upload Worker] Thread ${threadId} error, retrying (${retryCount}/${maxRetries}):`, error.message);
+            await new Promise(resolve => setTimeout(resolve, config.retryDelay || 1000));
         }
     }
 }
@@ -208,6 +227,7 @@ self.onmessage = function(e) {
         lastBytes = 0;
         failedThreads.clear(); // Reset failed threads tracker
         totalThreadCount = threadCount; // Store total thread count
+        settled = false;
 
         uploadBlob = createUploadBlob();
 

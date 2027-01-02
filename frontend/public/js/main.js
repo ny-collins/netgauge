@@ -13,6 +13,8 @@ import { measureDownload } from './modules/download.js';
 import { measureUpload } from './modules/upload.js';
 import { CONFIG } from './config.js';
 import { STATE } from './state.js';
+import { buildTestConfig } from './adaptive.js';
+import { DEFAULT_SETTINGS, isDefaultSettings, settingsFromConfig } from './settings.js';
 
 // ========================================
 // INITIALIZATION
@@ -70,60 +72,13 @@ async function initializeApp() {
 }
 
 // ========================================
-// LATENCY-BASED OPTIMIZATION
+// PER-TEST CONFIGURATION
 // ========================================
 
-function optimizeThreadCount() {
-    const latencyResult = STATE.testResults.latency;
-    const jitterResult = STATE.testResults.jitter;
-    
-    if (!latencyResult || !latencyResult.average) {
-        return;
-    }
-
-    const avgLatency = latencyResult.average;
-    const jitter = jitterResult ? jitterResult.value : 0;
-    
-    let optimalThreads;
-    let baseVariance = 0.25; // Default stability threshold
-
-    // High latency (international) needs MORE threads to fill the Bandwidth-Delay Product (BDP)
-    // TCP throughput is limited by Window Size / RTT - more latency requires more parallel connections
-    if (avgLatency > 150) {
-        optimalThreads = 8; // Fill the pipe for intercontinental links
-        CONFIG.duration.download.min = 12; // Give TCP time to ramp up
-        CONFIG.duration.upload.min = 12;
-        baseVariance = 0.40; // Allow more variance for long-distance
-    }
-    else if (avgLatency > 80) {
-        optimalThreads = 6; // Medium distance optimization
-        CONFIG.duration.download.min = 10;
-        CONFIG.duration.upload.min = 10;
-        baseVariance = 0.35;
-    }
-    else {
-        optimalThreads = 4; // Low latency - standard thread count is sufficient
-        baseVariance = 0.25;
-    }
-
-    // Adaptive stability thresholds based on jitter
-    // High jitter indicates unstable network (satellite, congested mobile, etc.)
-    // Increase variance threshold to avoid premature timeouts
-    if (jitter > 50) {
-        // Very high jitter (satellite, rural wireless) - significantly relax stability requirements
-        CONFIG.stability.varianceThreshold = Math.min(baseVariance + 0.20, 0.60);
-        console.log(`[Optimization] High jitter (${jitter.toFixed(1)}ms) detected, relaxing stability threshold to ${CONFIG.stability.varianceThreshold.toFixed(2)}`);
-    } else if (jitter > 20) {
-        // Moderate jitter (mobile, congested networks) - slightly relax requirements
-        CONFIG.stability.varianceThreshold = baseVariance + 0.10;
-        console.log(`[Optimization] Moderate jitter (${jitter.toFixed(1)}ms) detected, adjusting stability threshold to ${CONFIG.stability.varianceThreshold.toFixed(2)}`);
-    } else {
-        // Low jitter - use base threshold
-        CONFIG.stability.varianceThreshold = baseVariance;
-    }
-
-    CONFIG.threads.download = optimalThreads;
-    CONFIG.threads.upload = optimalThreads;
+// The configuration for this test: the settings plus what the latency phase measured.
+// CONFIG itself is not changed, so one test cannot affect the next.
+function prepareTestConfig() {
+    STATE.activeConfig = buildTestConfig(CONFIG, STATE.testResults.latency, STATE.testResults.jitter);
 }
 
 // ========================================
@@ -147,6 +102,7 @@ async function startTest() {
     STATE.testing = true;
     STATE.cancelling = false;
     STATE.abortControllers = [];
+    STATE.activeConfig = null;
 
     performanceMonitor.startTest();
 
@@ -171,7 +127,7 @@ async function startTest() {
         await runPhase('latency', measureLatency);
         if (STATE.cancelling) return;
 
-        optimizeThreadCount();
+        prepareTestConfig();
 
         await runPhase('download', measureDownload);
         if (STATE.cancelling) return;
@@ -323,7 +279,7 @@ function updateConfigSummary() {
 
     if (!summary) return;
 
-    const isDefault = CONFIG.threads.download === 4 && CONFIG.duration.download.max === 10;
+    const isDefault = isDefaultSettings(settingsFromConfig(CONFIG));
 
     if (isDefault) {
         summary.hidden = true;
@@ -340,8 +296,8 @@ function updateConfigSummary() {
         const settingsToggle = document.getElementById('settingsToggle');
         if (settingsToggle) {
             let customCount = 0;
-            if (CONFIG.threads.download !== 4) customCount++;
-            if (CONFIG.duration.download.max !== 10) customCount++;
+            if (CONFIG.threads.download !== DEFAULT_SETTINGS.threads) customCount++;
+            if (CONFIG.duration.download.max !== DEFAULT_SETTINGS.maxDuration) customCount++;
 
             settingsToggle.setAttribute('data-custom', 'true');
             settingsToggle.setAttribute('data-count', customCount);

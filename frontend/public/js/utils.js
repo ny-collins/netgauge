@@ -99,6 +99,7 @@ export function getFriendlyError(errorMessage) {
         'CORS': 'Cross-origin request blocked. Please check your browser settings.',
         '403': 'Access forbidden. The test server may be temporarily unavailable.',
         '404': 'Test endpoint not found. The service may be under maintenance.',
+        '429': 'Too many requests from this connection. Please wait a moment and try again.',
         '500': 'Server error. Please try again in a few moments.',
         '502': 'Bad gateway. The test server is temporarily unavailable.',
         '503': 'Service temporarily overloaded. Please try again later.',
@@ -188,15 +189,19 @@ export async function measureLoadedLatency(config, abortController, durationMs =
                 AbortSignal.any([abortController.signal, timeoutController.signal]) :
                 abortController.signal;
             
-            await fetch(`${config.apiBase}/api/ping?t=${Date.now()}`, {
+            const response = await fetch(`${config.apiBase}/api/ping?t=${Date.now()}`, {
                 signal: combinedSignal,
                 cache: 'no-store',
                 method: 'HEAD' // Use HEAD to minimize data transfer
             });
-            
+
             clearTimeout(timeoutId);
-            const pingDuration = performance.now() - pingStart;
-            samples.push(pingDuration);
+            if (response.ok) {
+                samples.push(performance.now() - pingStart);
+            } else {
+                // An error answer is not a latency measurement.
+                console.warn('[Loaded Latency] Ping answered with status', response.status);
+            }
 
             await sleep(500);
         } catch (error) {
